@@ -36,6 +36,7 @@ import { generateTaskCode } from '../utils/codeGenerator';
 import { formatDate } from '../utils/dateFormat';
 import { getActiveTasksForUser, getProjectedActiveTaskCount, getWorkloadInfo } from '../utils/taskUtils';
 import { formatLogDateTime } from '../utils/activityLogger';
+import { getStatusColor } from '../utils/statusColors';
 
 interface TaskDetailPageProps {
   currentPage: string; // 'P09' | 'P10' | 'P11'
@@ -90,11 +91,14 @@ export default function TaskDetailPage({
   const [projectId, setProjectId] = useState<string>('');
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
   const [status, setStatus] = useState<Task['status']>('todo');
+  const statusFieldId = React.useId();
+  const statusColor = getStatusColor(status).bg;
   const [priority, setPriority] = useState<Task['priority']>('Medium');
   const [startDate, setStartDate] = useState<string>('');
   const [deadline, setDeadline] = useState<string>('');
   const [subtasks, setSubtasks] = useState<Subtask[]>([]);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState<string>('');
+  const canAddSubtask = newSubtaskTitle.trim().length > 0;
   const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
   const [editingSubtaskTitle, setEditingSubtaskTitle] = useState<string>('');
   const [newCommentText, setNewCommentText] = useState<string>('');
@@ -1067,13 +1071,16 @@ export default function TaskDetailPage({
                     placeholder="Tulis item subtugas baru..."
                     className="flex-1 text-xs text-gray-800 border border-gray-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-morkhe-purple focus:ring-1 focus:ring-morkhe-purple bg-white"
                   />
-                  <button
-                    type="button"
-                    onClick={handleAddSubtaskItem}
-                    className="px-4 py-2.5 bg-morkhe-purple hover:bg-purple-700 text-white text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Tambah
-                  </button>
+                  <span className={`group/add-subtask flex shrink-0 ${canAddSubtask ? '' : 'cursor-not-allowed'}`}>
+                    <button
+                      type="button"
+                      onClick={handleAddSubtaskItem}
+                      disabled={!canAddSubtask}
+                      className="flex items-center gap-1.5 rounded-lg bg-morkhe-purple px-4 py-2.5 text-xs font-bold text-white transition-colors enabled:cursor-pointer enabled:hover:bg-purple-700 disabled:pointer-events-none disabled:group-hover/add-subtask:bg-gray-200 disabled:group-hover/add-subtask:text-gray-600"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Tambah
+                    </button>
+                  </span>
                 </div>
               </div>
             )}
@@ -1751,27 +1758,36 @@ export default function TaskDetailPage({
 
               {/* Status Tugas */}
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                <label htmlFor={statusFieldId} className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                   STATUS TUGAS
                 </label>
-                <select
-                  value={status}
-                  onChange={(e) => {
-                    const newSt = e.target.value as Task['status'];
-                    if (isEditing) {
-                      setStatus(newSt);
-                    } else {
-                      handleViewModeStatusChange(newSt);
-                    }
-                  }}
-                  className="w-full text-xs font-bold text-gray-900 border border-gray-300 rounded-lg p-2 bg-white focus:outline-none focus:border-black cursor-pointer"
-                >
-                  <option value="todo">Perlu Dikerjakan</option>
-                  <option value="in_progress">Sedang Berjalan</option>
-                  <option value="review">Dalam Review</option>
-                  <option value="done">Selesai</option>
-                  <option value="canceled_on_hold">Batal/Tunda</option>
-                </select>
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-2 top-1/2 size-2 -translate-y-1/2 rounded-full"
+                    style={{ backgroundColor: statusColor }}
+                  />
+                  <select
+                    id={statusFieldId}
+                    value={status}
+                    onChange={(e) => {
+                      const newSt = e.target.value as Task['status'];
+                      if (isEditing) {
+                        setStatus(newSt);
+                      } else {
+                        handleViewModeStatusChange(newSt);
+                      }
+                    }}
+                    className="w-full cursor-pointer rounded-lg border py-2 pl-5 pr-1 text-xs font-bold text-gray-900"
+                    style={{ borderColor: statusColor, backgroundColor: `color-mix(in srgb, ${statusColor} 12%, white)` }}
+                  >
+                    <option value="todo">Perlu Dikerjakan</option>
+                    <option value="in_progress">Sedang Berjalan</option>
+                    <option value="review">Dalam Review</option>
+                    <option value="done">Selesai</option>
+                    <option value="canceled_on_hold">Batal/Tunda</option>
+                  </select>
+                </div>
               </div>
             </div>
 
