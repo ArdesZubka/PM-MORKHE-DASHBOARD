@@ -23,6 +23,22 @@ import { User, Project, Task, TaskAttachment } from '../types';
 import { DUMMY_USERS } from '../data/dummy';
 import { generateProjectCode } from '../utils/codeGenerator';
 import { getActiveTasksForUser, getWorkloadInfo } from '../utils/taskUtils';
+import { clearCreationDraft, creationDraftKey, readCreationDraft, useCreationDraft } from '../utils/creationDraft';
+import CreationDraftStatus from '../components/CreationDraftStatus';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+
+const projectDraftDefaults = {
+  name: '',
+  client: '',
+  status: 'Planning' as Project['status'],
+  description: '',
+  startDate: '2026-07-06',
+  endDate: '2026-08-06',
+  selectedMemberIds: [] as string[],
+  attachments: [] as TaskAttachment[],
+  linkUrlInput: '',
+  linkTextInput: ''
+};
 
 interface CreateProjectPageProps {
   currentPage: string;
@@ -44,23 +60,34 @@ export default function CreateProjectPage({
   const isPM = currentUser.role === 'PM';
   const availableUsers = users.length > 0 ? users : DUMMY_USERS;
   const assignableTeam = availableUsers;
+  const draftKey = creationDraftKey('project', currentUser.id);
+  const [startingFields] = useState(() =>
+    (isPM && readCreationDraft<typeof projectDraftDefaults>(draftKey)) || projectDraftDefaults
+  );
 
   // Form states
-  const [name, setName] = useState('');
-  const [client, setClient] = useState('');
-  const [status, setStatus] = useState<'Planning' | 'Ongoing' | 'Review' | 'Completed'>('Planning');
-  const [description, setDescription] = useState('');
-  const [startDate, setStartDate] = useState('2026-07-06');
-  const [endDate, setEndDate] = useState('2026-08-06');
-  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [name, setName] = useState(startingFields.name);
+  const [client, setClient] = useState(startingFields.client);
+  const [status, setStatus] = useState(startingFields.status);
+  const [description, setDescription] = useState(startingFields.description);
+  const [startDate, setStartDate] = useState(startingFields.startDate);
+  const [endDate, setEndDate] = useState(startingFields.endDate);
+  const [selectedMemberIds, setSelectedMemberIds] = useState(() =>
+    startingFields.selectedMemberIds.filter(id => assignableTeam.some(member => member.id === id))
+  );
   const [memberError, setMemberError] = useState(false);
+  const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
 
   // Attachments state
-  const [projectAttachments, setProjectAttachments] = useState<TaskAttachment[]>([]);
-  const [showAddLinkForm, setShowAddLinkForm] = useState(false);
-  const [linkUrlInput, setLinkUrlInput] = useState('');
-  const [linkTextInput, setLinkTextInput] = useState('');
+  const [projectAttachments, setProjectAttachments] = useState(startingFields.attachments);
+  const [showAddLinkForm, setShowAddLinkForm] = useState(Boolean(startingFields.linkUrlInput || startingFields.linkTextInput));
+  const [linkUrlInput, setLinkUrlInput] = useState(startingFields.linkUrlInput);
+  const [linkTextInput, setLinkTextInput] = useState(startingFields.linkTextInput);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const { draftStatus, hasDraft } = useCreationDraft(draftKey, isPM ? projectDraftDefaults : null, {
+    name, client, status, description, startDate, endDate, selectedMemberIds,
+    attachments: projectAttachments, linkUrlInput, linkTextInput
+  });
 
   const toggleMember = (userId: string) => {
     let updated: string[];
@@ -150,6 +177,7 @@ export default function CreateProjectPage({
     };
 
     onAddProject(newProject);
+    clearCreationDraft(draftKey);
     setCurrentPage('P06');
   };
 
@@ -213,9 +241,12 @@ export default function CreateProjectPage({
       <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 space-y-6 shadow-2xs">
         
         {/* Header Title */}
-        <h2 className="text-lg font-bold text-gray-950 pb-2 border-b border-gray-100 flex items-center gap-2">
-          <Plus className="h-4 w-4 text-morkhe-purple" /> Buat Proyek Baru
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-gray-950">
+            <Plus className="h-4 w-4 text-morkhe-purple" /> Buat Proyek Baru
+          </h2>
+          <CreationDraftStatus status={draftStatus} />
+        </div>
 
         {/* Row 1: Nama Proyek & Organisasi Klien Grid (2 Columns) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -525,12 +556,17 @@ export default function CreateProjectPage({
 
             {/* Right Action Buttons */}
             <div className="flex items-center gap-3 ml-auto">
+              {hasDraft && (
+                <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
+                  Buang draf
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setCurrentPage('P06')}
                 className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition-all cursor-pointer"
               >
-                Batal
+                {hasDraft ? 'Kembali' : 'Batal'}
               </button>
 
               <button
@@ -551,6 +587,16 @@ export default function CreateProjectPage({
         </div>
 
       </form>
+      <ConfirmDeleteModal
+        isOpen={confirmDiscardDraft}
+        title="Buang draf proyek?"
+        message="Isian yang tersimpan dalam draf ini akan dihapus."
+        onCancel={() => setConfirmDiscardDraft(false)}
+        onConfirm={() => {
+          clearCreationDraft(draftKey);
+          setCurrentPage('P06');
+        }}
+      />
 
     </div>
   );

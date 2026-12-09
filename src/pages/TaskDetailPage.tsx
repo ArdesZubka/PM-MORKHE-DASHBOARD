@@ -37,6 +37,24 @@ import { formatDate } from '../utils/dateFormat';
 import { getActiveTasksForUser, getProjectedActiveTaskCount, getWorkloadInfo } from '../utils/taskUtils';
 import { formatLogDateTime } from '../utils/activityLogger';
 import { getStatusColor } from '../utils/statusColors';
+import { clearCreationDraft, creationDraftKey, readCreationDraft, useCreationDraft } from '../utils/creationDraft';
+import CreationDraftStatus from '../components/CreationDraftStatus';
+
+interface TaskCreationDraft {
+  title: string;
+  description: string;
+  projectId: string;
+  selectedAssigneeIds: string[];
+  status: Task['status'];
+  priority: Task['priority'];
+  startDate: string;
+  deadline: string;
+  subtasks: Subtask[];
+  attachments: TaskAttachment[];
+  newSubtaskTitle: string;
+  linkUrlInput: string;
+  linkTextInput: string;
+}
 
 interface TaskDetailPageProps {
   currentPage: string; // 'P09' | 'P10' | 'P11'
@@ -48,6 +66,7 @@ interface TaskDetailPageProps {
   task: Task | null; // Null if P11 (CREATE mode)
   initialStatus?: Task['status'];
   initialProjectId?: string;
+  onReturnToWorkspace?: () => void;
   initialTab?: 'subtasks' | 'comments' | 'logs';
   comments: Comment[];
   activityLogs?: ActivityLog[];
@@ -69,6 +88,7 @@ export default function TaskDetailPage({
   task,
   initialStatus = 'todo',
   initialProjectId = '',
+  onReturnToWorkspace,
   initialTab = 'subtasks',
   comments,
   activityLogs = [],
@@ -81,23 +101,50 @@ export default function TaskDetailPage({
 }: TaskDetailPageProps) {
   const isPM = currentUser.role === 'PM';
   const isCreateMode = currentPage === 'P11';
+  const draftKey = creationDraftKey('task', currentUser.id);
+  const [creation] = useState(() => {
+    if (!isCreateMode) return null;
+    const canUseProject = (project: Project) => isPM || project.memberIds?.includes(currentUser.id);
+    const requestedProjectId = projects.some(candidate => candidate.id === initialProjectId)
+      ? initialProjectId
+      : new URLSearchParams(window.location.search).get('project_id');
+    const project = projects.find(candidate => candidate.id === requestedProjectId && canUseProject(candidate));
+    const defaults: TaskCreationDraft = {
+      title: '', description: '', projectId: project?.id ?? '',
+      selectedAssigneeIds: project && !isPM ? [currentUser.id] : [],
+      status: initialStatus, priority: 'Medium', startDate: '2026-07-06', deadline: '2026-07-13',
+      subtasks: [], attachments: [], newSubtaskTitle: '', linkUrlInput: '', linkTextInput: ''
+    };
+    const draft = readCreationDraft<TaskCreationDraft>(draftKey);
+    if (!draft) return { defaults, startingFields: defaults };
+    const draftProject = projects.find(candidate => candidate.id === draft.projectId && canUseProject(candidate));
+    return {
+      defaults,
+      startingFields: {
+        ...draft,
+        projectId: draftProject?.id ?? '',
+        selectedAssigneeIds: draft.selectedAssigneeIds.filter(id => draftProject?.memberIds?.includes(id))
+      }
+    };
+  });
+  const startingFields = creation?.startingFields;
 
   // State for view / edit mode on detail pages
   const [isEditing, setIsEditing] = useState<boolean>(isCreateMode);
 
   // Form states
-  const [title, setTitle] = useState<string>('');
-  const [description, setDescription] = useState<string>('');
-  const [projectId, setProjectId] = useState<string>('');
-  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>([]);
-  const [status, setStatus] = useState<Task['status']>('todo');
+  const [title, setTitle] = useState(startingFields?.title ?? '');
+  const [description, setDescription] = useState(startingFields?.description ?? '');
+  const [projectId, setProjectId] = useState(startingFields?.projectId ?? '');
+  const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(startingFields?.selectedAssigneeIds ?? []);
+  const [status, setStatus] = useState<Task['status']>(startingFields?.status ?? 'todo');
   const statusFieldId = React.useId();
   const statusColor = getStatusColor(status).bg;
-  const [priority, setPriority] = useState<Task['priority']>('Medium');
-  const [startDate, setStartDate] = useState<string>('');
-  const [deadline, setDeadline] = useState<string>('');
-  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
-  const [newSubtaskTitle, setNewSubtaskTitle] = useState<string>('');
+  const [priority, setPriority] = useState<Task['priority']>(startingFields?.priority ?? 'Medium');
+  const [startDate, setStartDate] = useState(startingFields?.startDate ?? '');
+  const [deadline, setDeadline] = useState(startingFields?.deadline ?? '');
+  const [subtasks, setSubtasks] = useState<Subtask[]>(startingFields?.subtasks ?? []);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState(startingFields?.newSubtaskTitle ?? '');
   const canAddSubtask = newSubtaskTitle.trim().length > 0;
   const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
   const [editingSubtaskTitle, setEditingSubtaskTitle] = useState<string>('');
@@ -106,12 +153,17 @@ export default function TaskDetailPage({
   const [editingCommentText, setEditingCommentText] = useState<string>('');
 
   // Task Attachments state (Level Tugas)
-  const [taskAttachments, setTaskAttachments] = useState<TaskAttachment[]>([]);
-  const [showAddLinkForm, setShowAddLinkForm] = useState<boolean>(false);
-  const [linkUrlInput, setLinkUrlInput] = useState<string>('');
-  const [linkTextInput, setLinkTextInput] = useState<string>('');
+  const [taskAttachments, setTaskAttachments] = useState<TaskAttachment[]>(startingFields?.attachments ?? []);
+  const [showAddLinkForm, setShowAddLinkForm] = useState(Boolean(startingFields?.linkUrlInput || startingFields?.linkTextInput));
+  const [linkUrlInput, setLinkUrlInput] = useState(startingFields?.linkUrlInput ?? '');
+  const [linkTextInput, setLinkTextInput] = useState(startingFields?.linkTextInput ?? '');
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const descriptionRef = React.useRef<HTMLTextAreaElement>(null);
+  const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
+  const { draftStatus, hasDraft } = useCreationDraft(draftKey, creation?.defaults ?? null, {
+    title, description, projectId, selectedAssigneeIds, status, priority, startDate, deadline,
+    subtasks, attachments: taskAttachments, newSubtaskTitle, linkUrlInput, linkTextInput
+  });
 
   // Comment Attachments state (Level Komentar)
   const [pendingCommentAttachments, setPendingCommentAttachments] = useState<CommentAttachment[]>([]);
@@ -145,59 +197,9 @@ export default function TaskDetailPage({
   const canEditFullDetails = isPM || (assignedByUserId === currentUser.id);
   const canDeleteTask = isPM || (assignedByUserId === currentUser.id);
 
-  // Sync form state when task or mode changes
+  // Sync the view and edit fields when the selected task changes.
   useEffect(() => {
-    if (isCreateMode) {
-      setIsEditing(true);
-      setTitle('');
-      setDescription('');
-
-      // Determine prefilled project context if available from Kanban filter or props
-      let prefilledProj = '';
-      if (initialProjectId && projects.some(p => p.id === initialProjectId)) {
-        if (isPM || projects.find(p => p.id === initialProjectId)?.memberIds?.includes(currentUser.id)) {
-          prefilledProj = initialProjectId;
-        }
-      } else {
-        const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-        const urlProj = searchParams?.get('project_id');
-        if (urlProj && urlProj !== 'all' && projects.some(p => p.id === urlProj)) {
-          if (isPM || projects.find(p => p.id === urlProj)?.memberIds?.includes(currentUser.id)) {
-            prefilledProj = urlProj;
-          }
-        }
-      }
-
-      setProjectId(prefilledProj);
-
-      // If prefilledProj is set and user is Staff, auto-assign to self if member of project
-      if (prefilledProj) {
-        const projObj = projects.find(p => p.id === prefilledProj);
-        if (!isPM) {
-          if (projObj?.memberIds?.includes(currentUser.id)) {
-            setSelectedAssigneeIds([currentUser.id]);
-          } else {
-            setSelectedAssigneeIds([]);
-          }
-        } else {
-          setSelectedAssigneeIds([]);
-        }
-      } else {
-        setSelectedAssigneeIds([]);
-      }
-
-      const validInitialStatus = (typeof initialStatus === 'string' && ['todo', 'in_progress', 'review', 'done', 'canceled_on_hold'].includes(initialStatus))
-        ? (initialStatus as Task['status'])
-        : 'todo';
-      setStatus(validInitialStatus);
-      setPriority('Medium');
-      // Default dates: today and +7 days
-      const todayStr = '2026-07-06';
-      setStartDate(todayStr);
-      setDeadline('2026-07-13');
-      setSubtasks([]);
-      setTaskAttachments([]);
-    } else if (task) {
+    if (!isCreateMode && task) {
       setIsEditing(false);
       setTitle(task.title);
       setDescription(task.description);
@@ -213,7 +215,7 @@ export default function TaskDetailPage({
       setSubtasks(task.subtasks || []);
       setTaskAttachments(task.attachments || []);
     }
-  }, [task, currentPage, isCreateMode, initialStatus, initialProjectId]);
+  }, [task, isCreateMode]);
 
   // Auto-grow logic for description textarea (starting at min 3 rows, max 12 rows with internal scroll)
   React.useEffect(() => {
@@ -592,6 +594,7 @@ export default function TaskDetailPage({
         attachments: taskAttachments
       };
       onAddTask(newTask);
+      clearCreationDraft(draftKey);
       handleNavigateToKanban(projectId);
     } else if (task) {
       const primaryAssignee = selectedAssigneeIds[0] || task.assigneeId;
@@ -631,7 +634,7 @@ export default function TaskDetailPage({
       <div className="sticky top-0 z-20 bg-morkhe-white -mx-6 md:-mx-8 px-6 md:px-8 pt-4 pb-3 -mt-6 md:-mt-8 mb-2 border-b border-gray-200/80 shadow-2xs">
         <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
           <button
-            onClick={() => handleNavigateToKanban('all')}
+            onClick={onReturnToWorkspace ?? (() => handleNavigateToKanban('all'))}
             className="flex shrink-0 items-center gap-1 cursor-pointer font-bold text-morkhe-purple hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-morkhe-purple rounded-sm transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1823,17 +1826,23 @@ export default function TaskDetailPage({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-3 ml-auto">
             
             {/* 1. CREATE MODE ACTIONS (P11) */}
             {isCreateMode && (
               <>
+                <CreationDraftStatus status={draftStatus} />
+                {hasDraft && (
+                  <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
+                    Buang draf
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleNavigateToKanban('all')}
                   className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition-all cursor-pointer"
                 >
-                  Batal
+                  {hasDraft ? 'Kembali' : 'Batal'}
                 </button>
                 <button
                   type="button"
@@ -1934,6 +1943,16 @@ export default function TaskDetailPage({
       )}
 
       {/* CONFIRM DELETE MODAL */}
+      <ConfirmDeleteModal
+        isOpen={confirmDiscardDraft}
+        title="Buang draf tugas?"
+        message="Isian yang tersimpan dalam draf ini akan dihapus."
+        onCancel={() => setConfirmDiscardDraft(false)}
+        onConfirm={() => {
+          clearCreationDraft(draftKey);
+          handleNavigateToKanban('all');
+        }}
+      />
       <ConfirmDeleteModal
         isOpen={isDeleteModalOpen}
         title="Hapus Tugas Kreatif?"

@@ -27,7 +27,7 @@ interface NotificationPopoverProps {
   onMarkAsRead: (id: string) => void;
   onMarkAllAsRead?: () => void;
   onClearAll: () => void;
-  onSaveSettings: (settings: NotificationSettings) => void;
+  onSaveSettings: (settings: NotificationSettings) => boolean;
   onOpenTaskDetail: (task: Task, initialTab?: 'subtasks' | 'comments' | 'logs') => void;
   onNavigateToPage?: (page: string) => void;
 }
@@ -81,7 +81,7 @@ export default function NotificationPopover({
   };
 
   const handleUpdateReminders = (newReminders: TaskReminderRule[]) => {
-    onSaveSettings({
+    return onSaveSettings({
       ...notificationSettings,
       taskReminders: newReminders
     });

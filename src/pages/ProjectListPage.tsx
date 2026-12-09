@@ -10,6 +10,7 @@ import { DUMMY_COMMENTS } from '../data/dummy';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import EmptyState from '../components/EmptyState';
 import { formatDateRange } from '../utils/dateFormat';
+import { creationDraftKey, readCreationDraft } from '../utils/creationDraft';
 import assetProyek from '../../assets/assetProyek.png';
 
 interface ProjectListPageProps {
@@ -38,6 +39,7 @@ export default function ProjectListPage({
   setCurrentPage
 }: ProjectListPageProps) {
   const isPM = currentUser.role === 'PM';
+  const projectDraft = isPM && readCreationDraft(creationDraftKey('project', currentUser.id));
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
 
@@ -65,10 +67,11 @@ export default function ProjectListPage({
         {isPM ? (
           <button
             id="btn-create-project-trigger"
-            onClick={() => setCurrentPage('P12')}
+            onClick={onOpenAddProjectModal}
             className="px-4 py-2 bg-morkhe-purple hover:bg-morkhe-purple-dark text-morkhe-white rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm border border-morkhe-purple"
           >
-            <Plus className="h-4 w-4 text-morkhe-white" /> Buat Proyek
+            <Plus className="h-4 w-4 text-morkhe-white" />
+            {projectDraft ? 'Lanjutkan draf proyek' : 'Buat Proyek'}
           </button>
         ) : (
           <button

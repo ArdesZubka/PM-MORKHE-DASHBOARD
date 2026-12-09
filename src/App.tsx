@@ -39,6 +39,7 @@ import CreateProjectPage from './pages/CreateProjectPage';
 import NotificationPopover from './components/NotificationPopover';
 import { initializeCountersFromData } from './utils/codeGenerator';
 import { generateTaskDiffLogs, STATUS_LABELS } from './utils/activityLogger';
+import { clearAllCreationDrafts } from './utils/creationDraft';
 
 const DATA_VERSION = 'v9_comment_log_orphan_cleanup';
 
@@ -401,10 +402,6 @@ export default function App() {
     }
   });
 
-  useEffect(() => {
-    localStorage.setItem('morkhe_user_notification_settings', JSON.stringify(userNotificationSettings));
-  }, [userNotificationSettings]);
-
   // Active notification settings for current persona
   const currentNotificationSettings: NotificationSettings = userNotificationSettings[currentUser.id] || {
     taskReminders: [
@@ -414,10 +411,17 @@ export default function App() {
   };
 
   const handleSaveNotificationSettings = (newSettings: NotificationSettings) => {
-    setUserNotificationSettings(prev => ({
-      ...prev,
+    const updated = {
+      ...userNotificationSettings,
       [currentUser.id]: newSettings
-    }));
+    };
+    try {
+      localStorage.setItem('morkhe_user_notification_settings', JSON.stringify(updated));
+    } catch {
+      return false;
+    }
+    setUserNotificationSettings(updated);
+    return true;
   };
 
   // Account Settings Panel visibility
@@ -425,6 +429,8 @@ export default function App() {
 
   // Task Navigation & Detail Triggers
   const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<Task | null>(null);
+  const [taskOpenedFromTimeline, setTaskOpenedFromTimeline] = useState(false);
+  const [timelineProjectsByUser, setTimelineProjectsByUser] = useState<Record<string, string>>({});
   const [taskDetailInitialTab, setTaskDetailInitialTab] = useState<'subtasks' | 'comments' | 'logs'>('subtasks');
   const [selectedProjectForDetail, setSelectedProjectForDetail] = useState<Project | null>(null);
   const [isAddProjectOpen, setIsAddProjectOpen] = useState<boolean>(false);
@@ -441,6 +447,7 @@ export default function App() {
   };
 
   const handleOpenTaskDetail = (task: Task, initialTab: 'subtasks' | 'comments' | 'logs' = 'subtasks') => {
+    setTaskOpenedFromTimeline(currentPage === 'P20');
     setSelectedTaskForDetail(task);
     setTaskDetailInitialTab(initialTab);
     setCurrentPage(currentUser.role === 'PM' ? 'P09' : 'P10');
@@ -947,6 +954,8 @@ export default function App() {
 
   // Reset all data to initial baseline
   const handleResetBaselineData = () => {
+    clearAllCreationDrafts();
+    setTimelineProjectsByUser({});
     localStorage.removeItem('morkhe_users');
     localStorage.removeItem('morkhe_current_user');
     localStorage.removeItem('morkhe_is_authenticated');
@@ -1219,6 +1228,11 @@ export default function App() {
                   onOpenAddTaskModal={handleOpenAddTaskModal}
                   onUpdateTaskStatus={handleUpdateTaskStatus}
                   onOpenTaskDetail={handleOpenTaskDetail}
+                  timelineProjectId={timelineProjectsByUser[currentUser.id] ?? 'all'}
+                  onTimelineProjectChange={projectId => setTimelineProjectsByUser(previous => ({
+                    ...previous,
+                    [currentUser.id]: projectId
+                  }))}
                 />
               )}
 
@@ -1241,6 +1255,7 @@ export default function App() {
 
               {/* Full-Page Task View / Create / Edit (P09, P10, P11) */}
               {['P09', 'P10', 'P11'].includes(currentPage) && (
+                <React.Fragment key={`${currentUser.id}:${currentPage}`}>
                 <TaskDetailPage 
                   currentPage={currentPage}
                   setCurrentPage={setCurrentPage}
@@ -1251,6 +1266,7 @@ export default function App() {
                   task={currentPage === 'P11' ? null : (selectedTaskForDetail || tasks[0])}
                   initialStatus={addTaskInitialStatus}
                   initialProjectId={addTaskInitialProjectId}
+                  onReturnToWorkspace={currentPage !== 'P11' && taskOpenedFromTimeline ? () => setCurrentPage('P20') : undefined}
                   initialTab={taskDetailInitialTab}
                   comments={currentPage === 'P11' ? [] : comments.filter(c => c.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}
                   activityLogs={currentPage === 'P11' ? [] : activityLogs.filter(l => l.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}
@@ -1261,6 +1277,7 @@ export default function App() {
                   onEditComment={handleEditComment}
                   onDeleteComment={handleDeleteComment}
                 />
+                </React.Fragment>
               )}
 
               {/* Edit Profile Page (P18) */}

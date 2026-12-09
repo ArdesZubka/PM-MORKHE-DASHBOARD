@@ -9,6 +9,7 @@ import KanbanPages from './KanbanPages';
 import CalendarPages from './CalendarPages';
 import TimelinePages from './TimelinePages';
 import { User, Task, Project, Comment } from '../types';
+import { creationDraftKey, readCreationDraft } from '../utils/creationDraft';
 
 interface TugasPagesProps {
   currentPage: string;
@@ -26,6 +27,8 @@ interface TugasPagesProps {
     insertBefore?: boolean
   ) => void;
   onOpenTaskDetail: (task: Task) => void;
+  timelineProjectId: string;
+  onTimelineProjectChange: (projectId: string) => void;
 }
 
 export default function TugasPages({
@@ -38,12 +41,15 @@ export default function TugasPages({
   comments,
   onOpenAddTaskModal,
   onUpdateTaskStatus,
-  onOpenTaskDetail
+  onOpenTaskDetail,
+  timelineProjectId,
+  onTimelineProjectChange
 }: TugasPagesProps) {
   const isPM = currentUser.role === 'PM';
   const isPapan = currentPage === 'P07' || currentPage === 'P08';
   const isTimeline = currentPage === 'P20';
   const isKalender = currentPage === 'P15' || currentPage === 'P16';
+  const taskDraft = readCreationDraft(creationDraftKey('task', currentUser.id));
 
   // Synchronize initial page state with URL search param
   useEffect(() => {
@@ -125,6 +131,15 @@ export default function TugasPages({
         </div>
       </div>
 
+      {taskDraft && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3">
+          <span className="text-xs font-semibold text-indigo-900">Draf tugas tersimpan</span>
+          <button type="button" onClick={() => onOpenAddTaskModal()} className="cursor-pointer rounded-full bg-morkhe-purple px-4 py-2 text-xs font-bold text-white hover:bg-morkhe-purple-dark">
+            Lanjutkan draf tugas
+          </button>
+        </div>
+      )}
+
       {/* Embedded Component views */}
       {isTimeline ? (
         <TimelinePages 
@@ -135,6 +150,8 @@ export default function TugasPages({
           onOpenTaskDetail={onOpenTaskDetail}
           onOpenAddTaskModal={onOpenAddTaskModal}
           setCurrentPage={setCurrentPage}
+          filterProjectId={timelineProjectId}
+          onFilterProjectChange={onTimelineProjectChange}
         />
       ) : isKalender ? (
         <CalendarPages 

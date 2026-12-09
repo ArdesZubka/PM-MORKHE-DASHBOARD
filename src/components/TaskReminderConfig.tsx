@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, Check, Plus, Trash2, X } from 'lucide-react';
 import { TaskReminderRule } from '../types';
 
 interface TaskReminderConfigProps {
   reminders: TaskReminderRule[];
-  onChange: (newReminders: TaskReminderRule[]) => void;
+  onChange: (newReminders: TaskReminderRule[]) => boolean;
   compact?: boolean;
 }
 
@@ -19,25 +19,36 @@ export default function TaskReminderConfig({
   compact = false
 }: TaskReminderConfigProps) {
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'saved' | 'removed' | 'failed' } | null>(null);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  const saveReminders = (updated: TaskReminderRule[], tone: 'saved' | 'removed' = 'saved') => {
+    setFeedback({ tone: onChange(updated) ? tone : 'failed' });
+  };
 
   // Update a specific reminder's daysBefore value
   const handleUpdateDays = (id: string, newDays: number) => {
     const sanitized = Math.max(0, Math.min(90, isNaN(newDays) ? 1 : newDays));
     const updated = reminders.map(r => r.id === id ? { ...r, daysBefore: sanitized } : r);
-    onChange(updated);
+    saveReminders(updated);
   };
 
   // Delete a reminder rule
   const handleDelete = (id: string) => {
     const updated = reminders.filter(r => r.id !== id);
-    onChange(updated);
+    saveReminders(updated, 'removed');
   };
 
   // Add a reminder: specific days before
   const handleAddDaysBefore = (days: number = 1) => {
     const newId = `rem-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
     const updated = [...reminders, { id: newId, daysBefore: days }];
-    onChange(updated);
+    saveReminders(updated);
     setShowAddMenu(false);
   };
 
@@ -50,7 +61,7 @@ export default function TaskReminderConfig({
     }
     const newId = `rem-due-${Date.now()}`;
     const updated = [...reminders, { id: newId, daysBefore: 0 }];
-    onChange(updated);
+    saveReminders(updated);
     setShowAddMenu(false);
   };
 
@@ -90,7 +101,7 @@ export default function TaskReminderConfig({
                     title="Hapus pengingat ini"
                     className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                   >
-                    <X className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               );
@@ -131,7 +142,7 @@ export default function TaskReminderConfig({
                   title="Hapus pengingat ini"
                   className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             );
@@ -211,6 +222,19 @@ export default function TaskReminderConfig({
               </button>
             </div>
           </div>
+        )}
+      </div>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {feedback && (
+          <span className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${feedback.tone === 'saved' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
+            {feedback.tone === 'saved' ? (
+              <><Check className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengaturan pengingat tersimpan</>
+            ) : feedback.tone === 'removed' ? (
+              <><Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengingat dihapus</>
+            ) : (
+              <><AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengaturan pengingat gagal disimpan</>
+            )}
+          </span>
         )}
       </div>
     </div>

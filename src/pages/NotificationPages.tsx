@@ -29,7 +29,7 @@ interface NotificationPagesProps {
   onMarkAsRead: (id: string) => void;
   onMarkAllAsRead?: () => void;
   onClearAll: () => void;
-  onSaveSettings: (settings: NotificationSettings) => void;
+  onSaveSettings: (settings: NotificationSettings) => boolean;
   onOpenTaskDetail: (task: Task, initialTab?: 'subtasks' | 'comments' | 'logs') => void;
 }
 
@@ -80,7 +80,7 @@ export default function NotificationPages({
   };
 
   const handleUpdateReminders = (newReminders: TaskReminderRule[]) => {
-    onSaveSettings({
+    return onSaveSettings({
       ...notificationSettings,
       taskReminders: newReminders
     });

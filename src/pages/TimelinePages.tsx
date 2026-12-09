@@ -90,6 +90,8 @@ interface TimelinePagesProps {
   onOpenTaskDetail: (task: Task) => void;
   onOpenAddTaskModal?: (initialStatus?: Task['status'], targetProjectId?: string) => void;
   setCurrentPage?: (page: string) => void;
+  filterProjectId: string;
+  onFilterProjectChange: (projectId: string) => void;
 }
 
 export default function TimelinePages({
@@ -99,7 +101,9 @@ export default function TimelinePages({
   users,
   onOpenTaskDetail,
   onOpenAddTaskModal,
-  setCurrentPage
+  setCurrentPage,
+  filterProjectId,
+  onFilterProjectChange
 }: TimelinePagesProps) {
   const isPM = currentUser.role === 'PM';
 
@@ -121,7 +125,7 @@ export default function TimelinePages({
   const accessibleTasks = allowedTasks.filter(t => accessibleProjectIds.has(t.projectId));
   const totalAccessibleTasks = accessibleTasks.length;
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
+  const selectedProjectId = visibleProjects.some(project => project.id === filterProjectId) ? filterProjectId : 'all';
   const [showInfoTooltip, setShowInfoTooltip] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -291,7 +295,7 @@ export default function TimelinePages({
                 id="timeline-project-filter"
                 value={selectedProjectId}
                 disabled={!hasAccessibleProject}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
+                onChange={(e) => onFilterProjectChange(e.target.value)}
                 className="appearance-none bg-transparent border-none text-xs font-bold text-gray-900 focus:outline-none cursor-pointer pr-1.5 select-none disabled:cursor-not-allowed disabled:text-gray-400"
               >
                 <option value="all">Semua Proyek</option>
