@@ -19,6 +19,8 @@ interface CalendarPagesProps {
   onOpenTaskDetail: (task: Task) => void;
   isNested?: boolean;
   onOpenAddTaskModal?: (initialStatus?: Task['status'], targetProjectId?: string) => void;
+  filterProjectId: string;
+  onFilterProjectChange: (projectId: string) => void;
 }
 
 export default function CalendarPages({
@@ -29,7 +31,9 @@ export default function CalendarPages({
   projects,
   onOpenTaskDetail,
   isNested,
-  onOpenAddTaskModal
+  onOpenAddTaskModal,
+  filterProjectId: selectedProjectId,
+  onFilterProjectChange
 }: CalendarPagesProps) {
   const isPM = currentUser.role === 'PM';
 
@@ -46,7 +50,7 @@ export default function CalendarPages({
   // Gate utama: apakah user memiliki proyek yang bisa diakses
   const hasAccessibleProject = visibleProjects.length > 0;
 
-  const [filterProjectId, setFilterProjectId] = useState<string>('all');
+  const filterProjectId = visibleProjects.some(project => project.id === selectedProjectId) ? selectedProjectId : 'all';
   const [showInfoTooltip, setShowInfoTooltip] = useState(false);
   const [isViewDropdownOpen, setIsViewDropdownOpen] = useState(false);
 
@@ -188,7 +192,7 @@ export default function CalendarPages({
                 id="calendar-project-filter"
                 value={filterProjectId}
                 disabled={!hasAccessibleProject}
-                onChange={(e) => setFilterProjectId(e.target.value)}
+                onChange={(e) => onFilterProjectChange(e.target.value)}
                 className="appearance-none bg-transparent border-none text-xs font-bold text-gray-900 focus:outline-none cursor-pointer pr-1.5 select-none disabled:cursor-not-allowed disabled:text-gray-400"
               >
                 <option value="all">Semua Proyek</option>

@@ -429,8 +429,9 @@ export default function App() {
 
   // Task Navigation & Detail Triggers
   const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<Task | null>(null);
-  const [taskOpenedFromTimeline, setTaskOpenedFromTimeline] = useState(false);
+  const [taskReturnPage, setTaskReturnPage] = useState<string | null>(null);
   const [timelineProjectsByUser, setTimelineProjectsByUser] = useState<Record<string, string>>({});
+  const [calendarProjectsByUser, setCalendarProjectsByUser] = useState<Record<string, string>>({});
   const [taskDetailInitialTab, setTaskDetailInitialTab] = useState<'subtasks' | 'comments' | 'logs'>('subtasks');
   const [selectedProjectForDetail, setSelectedProjectForDetail] = useState<Project | null>(null);
   const [isAddProjectOpen, setIsAddProjectOpen] = useState<boolean>(false);
@@ -447,7 +448,7 @@ export default function App() {
   };
 
   const handleOpenTaskDetail = (task: Task, initialTab: 'subtasks' | 'comments' | 'logs' = 'subtasks') => {
-    setTaskOpenedFromTimeline(currentPage === 'P20');
+    setTaskReturnPage(['P15', 'P16', 'P20'].includes(currentPage) ? currentPage : null);
     setSelectedTaskForDetail(task);
     setTaskDetailInitialTab(initialTab);
     setCurrentPage(currentUser.role === 'PM' ? 'P09' : 'P10');
@@ -1233,6 +1234,11 @@ export default function App() {
                     ...previous,
                     [currentUser.id]: projectId
                   }))}
+                  calendarProjectId={calendarProjectsByUser[currentUser.id] ?? 'all'}
+                  onCalendarProjectChange={projectId => setCalendarProjectsByUser(previous => ({
+                    ...previous,
+                    [currentUser.id]: projectId
+                  }))}
                 />
               )}
 
@@ -1255,7 +1261,7 @@ export default function App() {
 
               {/* Full-Page Task View / Create / Edit (P09, P10, P11) */}
               {['P09', 'P10', 'P11'].includes(currentPage) && (
-                <React.Fragment key={`${currentUser.id}:${currentPage}`}>
+                <React.Fragment key={`${currentUser.id}:${currentPage}:${currentPage === 'P11' ? '' : (selectedTaskForDetail?.id ?? tasks[0]?.id ?? '')}`}>
                 <TaskDetailPage 
                   currentPage={currentPage}
                   setCurrentPage={setCurrentPage}
@@ -1266,7 +1272,7 @@ export default function App() {
                   task={currentPage === 'P11' ? null : (selectedTaskForDetail || tasks[0])}
                   initialStatus={addTaskInitialStatus}
                   initialProjectId={addTaskInitialProjectId}
-                  onReturnToWorkspace={currentPage !== 'P11' && taskOpenedFromTimeline ? () => setCurrentPage('P20') : undefined}
+                  onReturnToWorkspace={currentPage !== 'P11' && taskReturnPage ? () => setCurrentPage(taskReturnPage) : undefined}
                   initialTab={taskDetailInitialTab}
                   comments={currentPage === 'P11' ? [] : comments.filter(c => c.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}
                   activityLogs={currentPage === 'P11' ? [] : activityLogs.filter(l => l.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}

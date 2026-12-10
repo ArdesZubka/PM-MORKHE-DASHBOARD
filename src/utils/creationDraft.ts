@@ -1,7 +1,10 @@
 import { useLayoutEffect, useState } from 'react';
 import { TaskAttachment } from '../types';
 
-type Draft = { attachments: TaskAttachment[] };
+type Draft = {
+  attachments: TaskAttachment[];
+  original?: { attachments: TaskAttachment[] };
+};
 export type DraftStatus = 'saved' | 'session' | null;
 
 const draftPrefix = 'morkhe_create_draft:';
@@ -9,6 +12,10 @@ const sessionDrafts = new Map<string, Draft>();
 
 export function creationDraftKey(type: 'project' | 'task', userId: string) {
   return `${draftPrefix}${type}:${userId}`;
+}
+
+export function taskEditDraftKey(userId: string, taskId: string) {
+  return `${draftPrefix}task-edit:${userId}:${taskId}`;
 }
 
 export function readCreationDraft<T extends Draft>(key: string): T | null {
@@ -64,10 +71,13 @@ export function useCreationDraft<T extends Draft>(
     const draft: T = JSON.parse(serialized);
     sessionDrafts.set(key, draft);
     try {
-      // Object URLs can be reused in this tab but expire when the page reloads.
+      // Newly added object URLs expire on reload. Keep existing attachment records so
+      // reloading an edit draft does not turn those attachments into pending deletions.
       localStorage.setItem(key, JSON.stringify({
         ...draft,
-        attachments: draft.attachments.filter(attachment => !attachment.url.startsWith('blob:'))
+        attachments: draft.attachments.filter(attachment =>
+          !attachment.url?.startsWith('blob:') || draft.original?.attachments.some(original => original.id === attachment.id)
+        )
       }));
       setDraftStatus('saved');
     } catch {

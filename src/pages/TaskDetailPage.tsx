@@ -37,7 +37,7 @@ import { formatDate } from '../utils/dateFormat';
 import { getActiveTasksForUser, getProjectedActiveTaskCount, getWorkloadInfo } from '../utils/taskUtils';
 import { formatLogDateTime } from '../utils/activityLogger';
 import { getStatusColor } from '../utils/statusColors';
-import { clearCreationDraft, creationDraftKey, readCreationDraft, useCreationDraft } from '../utils/creationDraft';
+import { clearCreationDraft, creationDraftKey, readCreationDraft, taskEditDraftKey, useCreationDraft } from '../utils/creationDraft';
 import CreationDraftStatus from '../components/CreationDraftStatus';
 
 interface TaskCreationDraft {
@@ -54,6 +54,38 @@ interface TaskCreationDraft {
   newSubtaskTitle: string;
   linkUrlInput: string;
   linkTextInput: string;
+}
+
+type TaskEditDraft = TaskCreationDraft & { original: TaskCreationDraft };
+
+function getTaskFields(task: Task): TaskCreationDraft {
+  return {
+    title: task.title,
+    description: task.description,
+    projectId: task.projectId,
+    selectedAssigneeIds: task.assigneeIds?.length ? task.assigneeIds : [task.assigneeId],
+    status: task.status,
+    priority: task.priority,
+    startDate: task.startDate,
+    deadline: task.deadline,
+    subtasks: task.subtasks ?? [],
+    attachments: task.attachments ?? [],
+    newSubtaskTitle: '',
+    linkUrlInput: '',
+    linkTextInput: ''
+  };
+}
+
+function mergeTaskDraft(current: TaskCreationDraft, draft: TaskEditDraft): TaskCreationDraft {
+  const merged = { ...current };
+  // Keep changes to the task made outside the draft for fields the draft did not edit.
+  function restoreChangedField<K extends keyof TaskCreationDraft>(field: K) {
+    if (JSON.stringify(draft[field]) !== JSON.stringify(draft.original[field])) {
+      merged[field] = draft[field];
+    }
+  }
+  (Object.keys(current) as Array<keyof TaskCreationDraft>).forEach(restoreChangedField);
+  return merged;
 }
 
 interface TaskDetailPageProps {
@@ -101,7 +133,7 @@ export default function TaskDetailPage({
 }: TaskDetailPageProps) {
   const isPM = currentUser.role === 'PM';
   const isCreateMode = currentPage === 'P11';
-  const draftKey = creationDraftKey('task', currentUser.id);
+  const draftKey = isCreateMode ? creationDraftKey('task', currentUser.id) : taskEditDraftKey(currentUser.id, task?.id ?? '');
   const [creation] = useState(() => {
     if (!isCreateMode) return null;
     const canUseProject = (project: Project) => isPM || project.memberIds?.includes(currentUser.id);
@@ -127,10 +159,11 @@ export default function TaskDetailPage({
       }
     };
   });
-  const startingFields = creation?.startingFields;
+  const startingFields = creation?.startingFields ?? (task ? getTaskFields(task) : null);
 
   // State for view / edit mode on detail pages
   const [isEditing, setIsEditing] = useState<boolean>(isCreateMode);
+  const [editDefaults, setEditDefaults] = useState<TaskCreationDraft | null>(null);
 
   // Form states
   const [title, setTitle] = useState(startingFields?.title ?? '');
@@ -160,10 +193,16 @@ export default function TaskDetailPage({
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const descriptionRef = React.useRef<HTMLTextAreaElement>(null);
   const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
-  const { draftStatus, hasDraft } = useCreationDraft(draftKey, creation?.defaults ?? null, {
+  const fields: TaskCreationDraft = {
     title, description, projectId, selectedAssigneeIds, status, priority, startDate, deadline,
     subtasks, attachments: taskAttachments, newSubtaskTitle, linkUrlInput, linkTextInput
-  });
+  };
+  const editDraft = editDefaults ? { ...fields, original: editDefaults } : null;
+  const { draftStatus, hasDraft } = useCreationDraft(
+    draftKey,
+    editDefaults ? { ...editDefaults, original: editDefaults } : (creation?.defaults ?? null),
+    editDraft ?? fields
+  );
 
   // Comment Attachments state (Level Komentar)
   const [pendingCommentAttachments, setPendingCommentAttachments] = useState<CommentAttachment[]>([]);
@@ -196,26 +235,45 @@ export default function TaskDetailPage({
   // Staff can ONLY edit full details / delete if assignedBy === staff.id (or if PM)
   const canEditFullDetails = isPM || (assignedByUserId === currentUser.id);
   const canDeleteTask = isPM || (assignedByUserId === currentUser.id);
+  const savedEditDraft = !isEditing && canEditFullDetails && task ? readCreationDraft<TaskEditDraft>(draftKey) : null;
 
-  // Sync the view and edit fields when the selected task changes.
+  const applyTaskFields = React.useCallback((next: TaskCreationDraft) => {
+    setTitle(next.title);
+    setDescription(next.description);
+    setProjectId(next.projectId);
+    setSelectedAssigneeIds(next.selectedAssigneeIds);
+    setStatus(next.status);
+    setPriority(next.priority);
+    setStartDate(next.startDate);
+    setDeadline(next.deadline);
+    setSubtasks(next.subtasks);
+    setTaskAttachments(next.attachments);
+    setNewSubtaskTitle(next.newSubtaskTitle);
+    setLinkUrlInput(next.linkUrlInput);
+    setLinkTextInput(next.linkTextInput);
+    setShowAddLinkForm(Boolean(next.linkUrlInput || next.linkTextInput));
+    setEditingSubtaskId(null);
+    setEditingSubtaskTitle('');
+  }, []);
+
+  // A live update may refresh the detail view while an edit draft is open.
   useEffect(() => {
-    if (!isCreateMode && task) {
-      setIsEditing(false);
-      setTitle(task.title);
-      setDescription(task.description);
-      setProjectId(task.projectId);
-      const assignees = task.assigneeIds && task.assigneeIds.length > 0 
-        ? task.assigneeIds 
-        : [task.assigneeId];
-      setSelectedAssigneeIds(assignees);
-      setStatus(task.status);
-      setPriority(task.priority);
-      setStartDate(task.startDate);
-      setDeadline(task.deadline);
-      setSubtasks(task.subtasks || []);
-      setTaskAttachments(task.attachments || []);
-    }
-  }, [task, isCreateMode]);
+    if (!isEditing && task) applyTaskFields(getTaskFields(task));
+  }, [task, isEditing, applyTaskFields]);
+
+  const handleStartEdit = () => {
+    if (!task || !canEditFullDetails) return;
+    const current = getTaskFields(task);
+    const draft = readCreationDraft<TaskEditDraft>(draftKey);
+    applyTaskFields(draft?.original ? mergeTaskDraft(current, draft) : current);
+    setEditDefaults(current);
+    setIsEditing(true);
+  };
+
+  const handleCloseEdit = () => {
+    setEditDefaults(null);
+    setIsEditing(false);
+  };
 
   // Auto-grow logic for description textarea (starting at min 3 rows, max 12 rows with internal scroll)
   React.useEffect(() => {
@@ -277,7 +335,7 @@ export default function TaskDetailPage({
     setSubtasks(updatedSubtasks);
 
     // If viewing existing task, sync to global state immediately
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         subtasks: updatedSubtasks
@@ -307,7 +365,7 @@ export default function TaskDetailPage({
     const updated = [...subtasks, newSub];
     setSubtasks(updated);
     setNewSubtaskTitle('');
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         subtasks: updated
@@ -320,7 +378,7 @@ export default function TaskDetailPage({
     if (!editingSubtaskTitle.trim()) return;
     const updated = subtasks.map(s => s.id === subtaskId ? { ...s, title: editingSubtaskTitle.trim() } : s);
     setSubtasks(updated);
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         subtasks: updated
@@ -334,7 +392,7 @@ export default function TaskDetailPage({
   const handleRemoveSubtaskItem = (subtaskId: string) => {
     const updated = subtasks.filter(s => s.id !== subtaskId);
     setSubtasks(updated);
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         subtasks: updated
@@ -398,7 +456,7 @@ export default function TaskDetailPage({
     const updated = [...taskAttachments, ...newAttachments];
     setTaskAttachments(updated);
 
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         attachments: updated
@@ -430,7 +488,7 @@ export default function TaskDetailPage({
     const updated = [...taskAttachments, newLinkAtt];
     setTaskAttachments(updated);
 
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         attachments: updated
@@ -447,7 +505,7 @@ export default function TaskDetailPage({
     const updated = taskAttachments.filter(a => a.id !== attId);
     setTaskAttachments(updated);
 
-    if (task && !isCreateMode) {
+    if (task && !isEditing) {
       onUpdateTask({
         ...task,
         attachments: updated
@@ -596,24 +654,26 @@ export default function TaskDetailPage({
       onAddTask(newTask);
       clearCreationDraft(draftKey);
       handleNavigateToKanban(projectId);
-    } else if (task) {
-      const primaryAssignee = selectedAssigneeIds[0] || task.assigneeId;
+    } else if (task && canEditFullDetails && editDraft) {
+      const saved = mergeTaskDraft(getTaskFields(task), editDraft);
+      if (!saved.title.trim() || !saved.projectId || !saved.selectedAssigneeIds.length) return;
       const updated: Task = {
         ...task,
-        title: title.trim(),
-        description: description.trim(),
-        projectId,
-        assigneeId: primaryAssignee,
-        assigneeIds: selectedAssigneeIds,
-        status,
-        priority,
-        startDate,
-        deadline,
-        subtasks,
-        attachments: taskAttachments
+        title: saved.title.trim(),
+        description: saved.description.trim(),
+        projectId: saved.projectId,
+        assigneeId: saved.selectedAssigneeIds[0],
+        assigneeIds: saved.selectedAssigneeIds,
+        status: saved.status,
+        priority: saved.priority,
+        startDate: saved.startDate,
+        deadline: saved.deadline,
+        subtasks: saved.subtasks,
+        attachments: saved.attachments
       };
       onUpdateTask(updated);
-      setIsEditing(false);
+      clearCreationDraft(draftKey);
+      handleCloseEdit();
     }
   };
 
@@ -1863,22 +1923,18 @@ export default function TaskDetailPage({
             {/* 2. EDIT MODE ACTIONS */}
             {!isCreateMode && isEditing && (
               <>
+                <CreationDraftStatus status={hasDraft ? draftStatus : null} />
+                {hasDraft && (
+                  <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
+                    Buang draf
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsEditing(false);
-                    // Revert to original
-                    if (task) {
-                      setTitle(task.title);
-                      setDescription(task.description);
-                      setStatus(task.status);
-                      const assignees = task.assigneeIds && task.assigneeIds.length > 0 ? task.assigneeIds : [task.assigneeId];
-                      setSelectedAssigneeIds(assignees);
-                    }
-                  }}
+                  onClick={handleCloseEdit}
                   className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition-all cursor-pointer"
                 >
-                  Batal
+                  {hasDraft ? 'Kembali' : 'Batal'}
                 </button>
                 <button
                   type="button"
@@ -1925,11 +1981,11 @@ export default function TaskDetailPage({
                 {canEditFullDetails && (
                   <button
                     type="button"
-                    onClick={() => setIsEditing(true)}
+                    onClick={handleStartEdit}
                     className="px-5 py-2 border border-morkhe-purple bg-white hover:bg-purple-50 text-morkhe-purple text-xs font-bold rounded-full transition-all cursor-pointer flex items-center gap-1.5"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
-                    <span>Edit Detail Tugas</span>
+                    <span>{savedEditDraft ? 'Lanjutkan draf edit' : 'Edit Detail Tugas'}</span>
                   </button>
                 )}
               </>
@@ -1945,12 +2001,14 @@ export default function TaskDetailPage({
       {/* CONFIRM DELETE MODAL */}
       <ConfirmDeleteModal
         isOpen={confirmDiscardDraft}
-        title="Buang draf tugas?"
+        title={isCreateMode ? 'Buang draf tugas?' : 'Buang draf edit tugas?'}
         message="Isian yang tersimpan dalam draf ini akan dihapus."
         onCancel={() => setConfirmDiscardDraft(false)}
         onConfirm={() => {
           clearCreationDraft(draftKey);
-          handleNavigateToKanban('all');
+          setConfirmDiscardDraft(false);
+          if (isCreateMode) handleNavigateToKanban('all');
+          else handleCloseEdit();
         }}
       />
       <ConfirmDeleteModal
@@ -1960,6 +2018,7 @@ export default function TaskDetailPage({
         onConfirm={() => {
           if (task) {
             onDeleteTask(task.id);
+            clearCreationDraft(draftKey);
             handleNavigateToKanban('all');
           }
         }}

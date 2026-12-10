@@ -29,6 +29,8 @@ interface TugasPagesProps {
   onOpenTaskDetail: (task: Task) => void;
   timelineProjectId: string;
   onTimelineProjectChange: (projectId: string) => void;
+  calendarProjectId: string;
+  onCalendarProjectChange: (projectId: string) => void;
 }
 
 export default function TugasPages({
@@ -43,7 +45,9 @@ export default function TugasPages({
   onUpdateTaskStatus,
   onOpenTaskDetail,
   timelineProjectId,
-  onTimelineProjectChange
+  onTimelineProjectChange,
+  calendarProjectId,
+  onCalendarProjectChange
 }: TugasPagesProps) {
   const isPM = currentUser.role === 'PM';
   const isPapan = currentPage === 'P07' || currentPage === 'P08';
@@ -163,6 +167,8 @@ export default function TugasPages({
           onOpenTaskDetail={onOpenTaskDetail}
           isNested={true}
           onOpenAddTaskModal={onOpenAddTaskModal}
+          filterProjectId={calendarProjectId}
+          onFilterProjectChange={onCalendarProjectChange}
         />
       ) : (
         <KanbanPages 

@@ -69,7 +69,20 @@ export default function TaskReminderConfig({
   const hasDueDay = reminders.some(r => r.daysBefore === 0);
 
   return (
-    <div className={`rounded-2xl border border-gray-200 bg-white ${compact ? 'p-3.5 space-y-3' : 'p-5 md:p-6 space-y-4'} shadow-2xs`}>
+    <div className={`relative flex flex-col rounded-2xl border border-gray-200 bg-white ${compact ? 'gap-3 p-3.5' : 'gap-4 p-5 md:p-6'} shadow-2xs`}>
+      <div role="status" aria-live="polite" aria-atomic="true" className={feedback ? 'sticky top-0 z-10' : 'absolute'}>
+        {feedback && (
+          <span className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${feedback.tone === 'saved' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
+            {feedback.tone === 'saved' ? (
+              <><Check className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengaturan pengingat tersimpan</>
+            ) : feedback.tone === 'removed' ? (
+              <><Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengingat dihapus</>
+            ) : (
+              <><AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengaturan pengingat gagal disimpan</>
+            )}
+          </span>
+        )}
+      </div>
       <p className="text-[11px] text-gray-500">
         Atur kapan Anda ingin diingatkan sebelum atau pada hari tenggat tugas.
       </p>
@@ -222,19 +235,6 @@ export default function TaskReminderConfig({
               </button>
             </div>
           </div>
-        )}
-      </div>
-      <div role="status" aria-live="polite" aria-atomic="true">
-        {feedback && (
-          <span className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${feedback.tone === 'saved' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
-            {feedback.tone === 'saved' ? (
-              <><Check className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengaturan pengingat tersimpan</>
-            ) : feedback.tone === 'removed' ? (
-              <><Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengingat dihapus</>
-            ) : (
-              <><AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> Pengaturan pengingat gagal disimpan</>
-            )}
-          </span>
         )}
       </div>
     </div>
