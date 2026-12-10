@@ -3,13 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Trello, Calendar, Clock } from 'lucide-react';
 import KanbanPages from './KanbanPages';
 import CalendarPages from './CalendarPages';
 import TimelinePages from './TimelinePages';
 import { User, Task, Project, Comment } from '../types';
-import { creationDraftKey, readCreationDraft } from '../utils/creationDraft';
+import { clearCreationDraft, creationDraftKey, readCreationDraft } from '../utils/creationDraft';
+import CreationDraftBanner from '../components/CreationDraftBanner';
 
 interface TugasPagesProps {
   currentPage: string;
@@ -53,7 +54,13 @@ export default function TugasPages({
   const isPapan = currentPage === 'P07' || currentPage === 'P08';
   const isTimeline = currentPage === 'P20';
   const isKalender = currentPage === 'P15' || currentPage === 'P16';
-  const taskDraft = readCreationDraft(creationDraftKey('task', currentUser.id));
+  const draftKey = creationDraftKey('task', currentUser.id);
+  const taskDraft = readCreationDraft(draftKey);
+  const [newTaskArgs, setNewTaskArgs] = useState<Parameters<TugasPagesProps['onOpenAddTaskModal']> | null>(null);
+  const requestNewTask: TugasPagesProps['onOpenAddTaskModal'] = (...args) => {
+    if (readCreationDraft(draftKey)) setNewTaskArgs(args);
+    else onOpenAddTaskModal(...args);
+  };
 
   // Synchronize initial page state with URL search param
   useEffect(() => {
@@ -136,12 +143,14 @@ export default function TugasPages({
       </div>
 
       {taskDraft && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3">
-          <span className="text-xs font-semibold text-indigo-900">Draf tugas tersimpan</span>
-          <button type="button" onClick={() => onOpenAddTaskModal()} className="cursor-pointer rounded-full bg-morkhe-purple px-4 py-2 text-xs font-bold text-white hover:bg-morkhe-purple-dark">
-            Lanjutkan draf tugas
-          </button>
-        </div>
+        <CreationDraftBanner kind="tugas" choosing={newTaskArgs !== null} onCancel={() => setNewTaskArgs(null)}
+          onResume={() => onOpenAddTaskModal()}
+          onStartNew={() => {
+            if (!newTaskArgs) return;
+            clearCreationDraft(draftKey);
+            onOpenAddTaskModal(...newTaskArgs);
+          }}
+        />
       )}
 
       {/* Embedded Component views */}
@@ -152,7 +161,7 @@ export default function TugasPages({
           projects={projects}
           users={users}
           onOpenTaskDetail={onOpenTaskDetail}
-          onOpenAddTaskModal={onOpenAddTaskModal}
+          onOpenAddTaskModal={requestNewTask}
           setCurrentPage={setCurrentPage}
           filterProjectId={timelineProjectId}
           onFilterProjectChange={onTimelineProjectChange}
@@ -166,7 +175,7 @@ export default function TugasPages({
           projects={projects}
           onOpenTaskDetail={onOpenTaskDetail}
           isNested={true}
-          onOpenAddTaskModal={onOpenAddTaskModal}
+          onOpenAddTaskModal={requestNewTask}
           filterProjectId={calendarProjectId}
           onFilterProjectChange={onCalendarProjectChange}
         />
@@ -177,7 +186,7 @@ export default function TugasPages({
           projects={projects}
           tasks={tasks}
           comments={comments}
-          onOpenAddTaskModal={onOpenAddTaskModal}
+          onOpenAddTaskModal={requestNewTask}
           onUpdateTaskStatus={onUpdateTaskStatus}
           onOpenTaskDetail={onOpenTaskDetail}
           isNested={true}
