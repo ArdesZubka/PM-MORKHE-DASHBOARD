@@ -4,7 +4,7 @@
  */
 
 import { Task, ActivityLog, User } from '../types';
-import { formatDate } from './dateFormat';
+import { formatDate, formatTaskDateTime } from './dateFormat';
 
 export const STATUS_LABELS: Record<Task['status'], string> = {
   todo: 'Perlu Dikerjakan',
@@ -118,9 +118,9 @@ export function generateTaskDiffLogs(
   }
 
   // 4. Start date change
-  if (oldTask.startDate && newTask.startDate && oldTask.startDate !== newTask.startDate) {
-    const oldVal = formatDate(oldTask.startDate);
-    const newVal = formatDate(newTask.startDate);
+  if (oldTask.startDate && newTask.startDate && (oldTask.startDate !== newTask.startDate || oldTask.startTime !== newTask.startTime)) {
+    const oldVal = formatTaskDateTime(oldTask.startDate, oldTask.startTime);
+    const newVal = formatTaskDateTime(newTask.startDate, newTask.startTime);
     logs.push({
       id: `LOG-SD-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       taskId: newTask.id,
@@ -135,9 +135,9 @@ export function generateTaskDiffLogs(
   }
 
   // 5. Deadline change
-  if (oldTask.deadline && newTask.deadline && oldTask.deadline !== newTask.deadline) {
-    const oldVal = formatDate(oldTask.deadline);
-    const newVal = formatDate(newTask.deadline);
+  if (oldTask.deadline && newTask.deadline && (oldTask.deadline !== newTask.deadline || oldTask.deadlineTime !== newTask.deadlineTime)) {
+    const oldVal = formatTaskDateTime(oldTask.deadline, oldTask.deadlineTime);
+    const newVal = formatTaskDateTime(newTask.deadline, newTask.deadlineTime);
     logs.push({
       id: `LOG-DL-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       taskId: newTask.id,

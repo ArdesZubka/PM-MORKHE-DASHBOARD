@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { User, Task, Project, Comment } from '../types';
 import { getStatusColor } from '../utils/statusColors';
-import { formatDate } from '../utils/dateFormat';
+import { formatTaskDateTime } from '../utils/dateFormat';
 import EmptyState from '../components/EmptyState';
 import assetKanban from '../../assets/assetKanban.png';
 import assetProyek from '../../assets/assetProyek.png';
@@ -560,6 +560,7 @@ export default function KanbanPages({
 
                           const commentCount = comments ? comments.filter(c => c.taskId === task.id).length : 0;
                           const attachmentCount = task.attachments ? task.attachments.length : 0;
+                          const deadlineLabel = formatTaskDateTime(task.deadline, task.deadlineTime);
 
                           const isBeingDragged = task.id === draggedTaskId;
                           const isDraggable = canUserDragTask(task);
@@ -631,12 +632,12 @@ export default function KanbanPages({
                                 )}
 
                                 {/* Metadata Footer: Deadline, Comments, Attachments & Assignee Avatars */}
-                                <div className="flex justify-between items-center pt-2 border-t border-gray-100 text-[10px]">
-                                  <div className="flex items-center gap-2.5 text-gray-500 font-medium">
+                                <div className="flex justify-between items-center gap-2 pt-2 border-t border-gray-100 text-[10px]">
+                                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-gray-500 font-medium">
                                     {/* Deadline */}
-                                    <div className="flex items-center gap-1" title={`Tenggat Waktu: ${formatDate(task.deadline)}`}>
-                                      <Calendar className="h-3.5 w-3.5 text-gray-400 shrink-0" />
-                                      <span>{formatDate(task.deadline)}</span>
+                                    <div className="flex min-w-0 items-start gap-1" title={`Tenggat Waktu: ${deadlineLabel}`}>
+                                      <Calendar className="h-3.5 w-3.5 text-gray-400 shrink-0" aria-hidden="true" />
+                                      <span>{deadlineLabel}</span>
                                     </div>
 
                                     {/* Comment count indicator (Hidden if 0) */}
@@ -668,7 +669,7 @@ export default function KanbanPages({
                                     const overflowCount = cardUsers.length - 3;
 
                                     return (
-                                      <div className="flex -space-x-1.5 items-center" title={cardUsers.map(u => u.name).join(', ')}>
+                                      <div className="flex shrink-0 -space-x-1.5 items-center" title={cardUsers.map(u => u.name).join(', ')}>
                                         {visibleAssignees.map(u => (
                                           <img
                                             key={u.id}

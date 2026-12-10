@@ -33,7 +33,7 @@ import {
 import { User, Project, Task, Comment, ActivityLog, Subtask, TaskAttachment, CommentAttachment } from '../types';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { generateTaskCode } from '../utils/codeGenerator';
-import { formatDate } from '../utils/dateFormat';
+import { formatTaskDateTime } from '../utils/dateFormat';
 import { getActiveTasksForUser, getProjectedActiveTaskCount, getWorkloadInfo } from '../utils/taskUtils';
 import { formatLogDateTime } from '../utils/activityLogger';
 import { getStatusColor } from '../utils/statusColors';
@@ -48,7 +48,9 @@ interface TaskCreationDraft {
   status: Task['status'];
   priority: Task['priority'];
   startDate: string;
+  startTime: string;
   deadline: string;
+  deadlineTime: string;
   subtasks: Subtask[];
   attachments: TaskAttachment[];
   newSubtaskTitle: string;
@@ -67,7 +69,9 @@ function getTaskFields(task: Task): TaskCreationDraft {
     status: task.status,
     priority: task.priority,
     startDate: task.startDate,
+    startTime: task.startDate ? (task.startTime ?? '') : '',
     deadline: task.deadline,
+    deadlineTime: task.deadline ? (task.deadlineTime ?? '') : '',
     subtasks: task.subtasks ?? [],
     attachments: task.attachments ?? [],
     newSubtaskTitle: '',
@@ -86,6 +90,72 @@ function mergeTaskDraft(current: TaskCreationDraft, draft: TaskEditDraft): TaskC
   }
   (Object.keys(current) as Array<keyof TaskCreationDraft>).forEach(restoreChangedField);
   return merged;
+}
+
+function isScheduleInvalid({ startDate, startTime, deadline, deadlineTime }: TaskCreationDraft) {
+  if (!startDate || !deadline || (!startTime && !deadlineTime)) return false;
+  if (deadline !== startDate) return deadline < startDate;
+  return Boolean(startTime && deadlineTime && deadlineTime < startTime);
+}
+
+interface ScheduleFieldProps {
+  label: string;
+  timeLabel: string;
+  date: string;
+  time: string;
+  invalid?: boolean;
+  onDateChange: (value: string) => void;
+  onTimeChange: (value: string) => void;
+}
+
+function ScheduleField({ label, timeLabel, date, time, invalid, onDateChange, onTimeChange }: ScheduleFieldProps) {
+  const id = React.useId();
+  const [expanded, setExpanded] = useState(false);
+  const timeInput = React.useRef<HTMLInputElement>(null);
+  const showTime = Boolean(date && (expanded || time));
+  const labelClass = 'block text-[10px] font-bold uppercase tracking-wider text-gray-500';
+  const inputClass = 'w-full min-w-0 rounded-lg border border-gray-300 bg-white p-2 text-xs font-semibold text-gray-900 focus:outline-none focus:border-black';
+  const linkClass = 'w-fit rounded-sm py-1 text-[11px] font-semibold text-morkhe-purple hover:underline cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400';
+
+  useEffect(() => {
+    if (expanded) timeInput.current?.focus();
+  }, [expanded]);
+
+  return (
+    <div className="min-w-0 space-y-1">
+      <label htmlFor={id} className={labelClass}>{label}</label>
+      <input id={id} type="date" value={date} aria-invalid={invalid} className={inputClass}
+        onChange={event => {
+          const nextDate = event.target.value;
+          onDateChange(nextDate);
+          if (!nextDate) {
+            onTimeChange('');
+            setExpanded(false);
+          }
+        }}
+      />
+      {showTime && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-baseline gap-x-1">
+            <label htmlFor={`${id}-time`} className={labelClass}>{timeLabel}</label>
+            <span className="text-[10px] text-gray-500">WIB</span>
+          </div>
+          <input id={`${id}-time`} type="time" value={time} aria-invalid={invalid} className={inputClass}
+            onChange={event => onTimeChange(event.target.value)} ref={timeInput}
+          />
+        </div>
+      )}
+      <button type="button" aria-label={`${showTime ? 'Hapus' : 'Tambah'} ${timeLabel.toLowerCase()}`} className={linkClass}
+        disabled={!date}
+        onClick={() => {
+          if (showTime) onTimeChange('');
+          setExpanded(!showTime);
+        }}
+      >
+        {showTime ? 'Hapus jam' : '+ Tambah jam'}
+      </button>
+    </div>
+  );
 }
 
 interface TaskDetailPageProps {
@@ -151,7 +221,7 @@ export default function TaskDetailPage({
     const defaults: TaskCreationDraft = {
       title: '', description: '', projectId: project?.id ?? '',
       selectedAssigneeIds: project && !isPM ? [currentUser.id] : [],
-      status: initialStatus, priority: 'Medium', startDate: '2026-07-06', deadline: '2026-07-13',
+      status: initialStatus, priority: 'Medium', startDate: '2026-07-06', startTime: '', deadline: '2026-07-13', deadlineTime: '',
       subtasks: [], attachments: [], newSubtaskTitle: '', linkUrlInput: '', linkTextInput: ''
     };
     const draft = readCreationDraft<TaskCreationDraft>(draftKey);
@@ -186,7 +256,9 @@ export default function TaskDetailPage({
   const statusColor = getStatusColor(status).bg;
   const [priority, setPriority] = useState<Task['priority']>(startingFields?.priority ?? 'Medium');
   const [startDate, setStartDate] = useState(startingFields?.startDate ?? '');
+  const [startTime, setStartTime] = useState(startingFields?.startTime ?? '');
   const [deadline, setDeadline] = useState(startingFields?.deadline ?? '');
+  const [deadlineTime, setDeadlineTime] = useState(startingFields?.deadlineTime ?? '');
   const [subtasks, setSubtasks] = useState<Subtask[]>(startingFields?.subtasks ?? []);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState(startingFields?.newSubtaskTitle ?? '');
   const canAddSubtask = newSubtaskTitle.trim().length > 0;
@@ -205,9 +277,11 @@ export default function TaskDetailPage({
   const descriptionRef = React.useRef<HTMLTextAreaElement>(null);
   const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
   const fields: TaskCreationDraft = {
-    title, description, projectId, selectedAssigneeIds, status, priority, startDate, deadline,
+    title, description, projectId, selectedAssigneeIds, status, priority, startDate, startTime, deadline, deadlineTime,
     subtasks, attachments: taskAttachments, newSubtaskTitle, linkUrlInput, linkTextInput
   };
+  const scheduleInvalid = isScheduleInvalid(fields);
+  const canSaveTask = Boolean(title.trim() && projectId && selectedAssigneeIds.length && !scheduleInvalid);
   const editDraft = editDefaults ? { ...fields, original: editDefaults } : null;
   const { draftStatus, hasDraft } = useCreationDraft(
     draftKey,
@@ -256,7 +330,9 @@ export default function TaskDetailPage({
     setStatus(next.status);
     setPriority(next.priority);
     setStartDate(next.startDate);
+    setStartTime(next.startTime);
     setDeadline(next.deadline);
+    setDeadlineTime(next.deadlineTime);
     setSubtasks(next.subtasks);
     setTaskAttachments(next.attachments);
     setNewSubtaskTitle(next.newSubtaskTitle);
@@ -646,7 +722,7 @@ export default function TaskDetailPage({
 
   // Save Task (Create or Edit)
   const handleSave = () => {
-    if (createdTask || !title.trim() || !projectId || selectedAssigneeIds.length === 0) return;
+    if (createdTask || !canSaveTask) return;
 
     if (isCreateMode) {
       if (!availableProjects.some(project => project.id === projectId)) return;
@@ -664,7 +740,9 @@ export default function TaskDetailPage({
         assigneeIds: selectedAssigneeIds,
         assignedBy: currentUser.id,
         startDate,
+        startTime: startDate && startTime ? startTime : undefined,
         deadline,
+        deadlineTime: deadline && deadlineTime ? deadlineTime : undefined,
         subtasks,
         attachments: taskAttachments
       };
@@ -674,7 +752,7 @@ export default function TaskDetailPage({
       else handleNavigateToKanban(projectId);
     } else if (task && canEditFullDetails && editDraft) {
       const saved = mergeTaskDraft(getTaskFields(task), editDraft);
-      if (!saved.title.trim() || !saved.projectId || !saved.selectedAssigneeIds.length) return;
+      if (!saved.title.trim() || !saved.projectId || !saved.selectedAssigneeIds.length || isScheduleInvalid(saved)) return;
       const updated: Task = {
         ...task,
         title: saved.title.trim(),
@@ -685,7 +763,9 @@ export default function TaskDetailPage({
         status: saved.status,
         priority: saved.priority,
         startDate: saved.startDate,
+        startTime: saved.startDate && saved.startTime ? saved.startTime : undefined,
         deadline: saved.deadline,
+        deadlineTime: saved.deadline && saved.deadlineTime ? saved.deadlineTime : undefined,
         subtasks: saved.subtasks,
         attachments: saved.attachments
       };
@@ -713,7 +793,7 @@ export default function TaskDetailPage({
             <p className="text-xs text-gray-600">{targetProject?.name}</p>
             <h1 tabIndex={-1} ref={node => { node?.focus(); }} className="text-xl font-bold text-gray-900 break-words">{createdTask.title}</h1>
             {createdTask.deadline && (
-              <p className="text-sm text-gray-600">Tenggat waktu {formatDate(createdTask.deadline, { useFullMonth: true })}</p>
+              <p className="text-sm text-gray-600">Tenggat waktu {formatTaskDateTime(createdTask.deadline, createdTask.deadlineTime, { useFullMonth: true })}</p>
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4">
@@ -1801,41 +1881,34 @@ export default function TaskDetailPage({
 
             {/* 4. TANGGAL MULAI & TENGGAT WAKTU (2-KOLOM) */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                  TANGGAL MULAI
-                </label>
-                {isEditing ? (
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full text-xs font-semibold text-gray-900 border border-gray-300 rounded-lg p-2 bg-white focus:outline-none focus:border-black cursor-pointer"
-                  />
-                ) : (
-                  <div className="text-xs font-bold text-gray-800 bg-gray-50 p-2 rounded-lg border border-gray-200">
-                    {formatDate(startDate)}
+              {isEditing ? (
+                <>
+                  <ScheduleField label="Tanggal Mulai" timeLabel="Jam Mulai" date={startDate} time={startTime}
+                    onDateChange={setStartDate} onTimeChange={setStartTime} />
+                  <ScheduleField label="Tenggat Waktu" timeLabel="Jam Tenggat" date={deadline} time={deadlineTime}
+                    invalid={scheduleInvalid} onDateChange={setDeadline} onTimeChange={setDeadlineTime} />
+                  {scheduleInvalid && (
+                    <p role="alert" className="col-span-2 text-[11px] font-medium text-red-700">
+                      Tenggat waktu harus sama dengan atau setelah waktu mulai.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="min-w-0 space-y-1">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-500">Tanggal Mulai</span>
+                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs font-bold text-gray-800">
+                      {formatTaskDateTime(startDate, startTime)}
+                    </div>
                   </div>
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                  TENGGAT WAKTU
-                </label>
-                {isEditing ? (
-                  <input
-                    type="date"
-                    value={deadline}
-                    onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full text-xs font-semibold text-gray-900 border border-gray-300 rounded-lg p-2 bg-white focus:outline-none focus:border-black cursor-pointer"
-                  />
-                ) : (
-                  <div className="text-xs font-bold text-gray-800 bg-gray-50 p-2 rounded-lg border border-gray-200">
-                    {formatDate(deadline)}
+                  <div className="min-w-0 space-y-1">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-500">Tenggat Waktu</span>
+                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs font-bold text-gray-800">
+                      {formatTaskDateTime(deadline, deadlineTime)}
+                    </div>
                   </div>
-                )}
-              </div>
+                </>
+              )}
             </div>
 
             {/* 5. PRIORITAS & STATUS TUGAS (2-KOLOM SIDE-BY-SIDE) */}
@@ -1955,10 +2028,10 @@ export default function TaskDetailPage({
                 </button>
                 <button
                   type="button"
-                  disabled={!title.trim() || !projectId || selectedAssigneeIds.length === 0}
+                  disabled={!canSaveTask}
                   onClick={handleSave}
                   className={`px-5 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-sm ${
-                    !title.trim() || !projectId || selectedAssigneeIds.length === 0
+                    !canSaveTask
                       ? 'bg-gray-200 text-gray-400 cursor-not-allowed border border-gray-200'
                       : 'bg-morkhe-purple hover:opacity-90 text-white cursor-pointer'
                   }`}
@@ -1987,10 +2060,10 @@ export default function TaskDetailPage({
                 </button>
                 <button
                   type="button"
-                  disabled={!title.trim() || !projectId || selectedAssigneeIds.length === 0}
+                  disabled={!canSaveTask}
                   onClick={handleSave}
                   className={`px-5 py-2 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 shadow-sm ${
-                    !title.trim() || !projectId || selectedAssigneeIds.length === 0
+                    !canSaveTask
                       ? 'bg-gray-200 text-gray-400 cursor-not-allowed border border-gray-200'
                       : 'bg-morkhe-purple hover:opacity-90 text-white cursor-pointer'
                   }`}

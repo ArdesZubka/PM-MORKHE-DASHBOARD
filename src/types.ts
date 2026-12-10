@@ -94,7 +94,9 @@ export interface Task {
   assigneeIds?: string[];
   assignedBy?: string; // User ID of creator/assigner (e.g., 'USR01' for PM or 'USR02' for Staff)
   startDate: string; // ISO date string (YYYY-MM-DD)
+  startTime?: string; // HH:mm in Asia/Jakarta
   deadline: string; // ISO date string (YYYY-MM-DD)
+  deadlineTime?: string; // HH:mm in Asia/Jakarta
   subtasks: Subtask[];
   attachments?: TaskAttachment[];
 }

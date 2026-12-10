@@ -85,6 +85,11 @@ export function formatDate(
   return typeof dateInput === 'string' ? dateInput : '-';
 }
 
+export function formatTaskDateTime(date: string, time?: string, options?: FormatDateOptions): string {
+  const formattedDate = formatDate(date, options);
+  return date && time ? `${formattedDate} · ${time} WIB` : formattedDate;
+}
+
 /**
  * Formats start and end dates as a connected range string with arrow separator.
  * Example: '2026-06-15', '2026-07-20' -> '15 Jun 2026 → 20 Jul 2026'
