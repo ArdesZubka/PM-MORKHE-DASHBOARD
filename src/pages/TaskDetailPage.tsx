@@ -99,11 +99,13 @@ interface TaskDetailPageProps {
   initialStatus?: Task['status'];
   initialProjectId?: string;
   onReturnToWorkspace?: () => void;
+  onReturnToProject?: () => void;
+  onViewCreatedTask: (task: Task) => void;
   initialTab?: 'subtasks' | 'comments' | 'logs';
   comments: Comment[];
   activityLogs?: ActivityLog[];
   onAddTask: (newTask: Task) => void;
-  onUpdateTask: (updatedTask: Task) => void;
+  onUpdateTask: (updatedTask: Task, showFeedback?: boolean) => void;
   onDeleteTask: (taskId: string) => void;
   onAddComment: (taskId: string, content: string, attachments?: CommentAttachment[]) => void;
   onEditComment?: (commentId: string, newContent: string) => void;
@@ -121,6 +123,8 @@ export default function TaskDetailPage({
   initialStatus = 'todo',
   initialProjectId = '',
   onReturnToWorkspace,
+  onReturnToProject,
+  onViewCreatedTask,
   initialTab = 'subtasks',
   comments,
   activityLogs = [],
@@ -133,7 +137,10 @@ export default function TaskDetailPage({
 }: TaskDetailPageProps) {
   const isPM = currentUser.role === 'PM';
   const isCreateMode = currentPage === 'P11';
-  const draftKey = isCreateMode ? creationDraftKey('task', currentUser.id) : taskEditDraftKey(currentUser.id, task?.id ?? '');
+  const draftKey = isCreateMode
+    ? creationDraftKey('task', currentUser.id, onReturnToProject ? initialProjectId : undefined)
+    : taskEditDraftKey(currentUser.id, task?.id ?? '');
+  const [createdTask, setCreatedTask] = useState<Task | null>(null);
   const [creation] = useState(() => {
     if (!isCreateMode) return null;
     const canUseProject = (project: Project) => isPM || project.memberIds?.includes(currentUser.id);
@@ -149,13 +156,17 @@ export default function TaskDetailPage({
     };
     const draft = readCreationDraft<TaskCreationDraft>(draftKey);
     if (!draft) return { defaults, startingFields: defaults };
-    const draftProject = projects.find(candidate => candidate.id === draft.projectId && canUseProject(candidate));
+    const draftProject = onReturnToProject
+      ? project
+      : projects.find(candidate => candidate.id === draft.projectId && canUseProject(candidate));
     return {
       defaults,
       startingFields: {
         ...draft,
         projectId: draftProject?.id ?? '',
-        selectedAssigneeIds: draft.selectedAssigneeIds.filter(id => draftProject?.memberIds?.includes(id))
+        selectedAssigneeIds: onReturnToProject && !isPM
+          ? defaults.selectedAssigneeIds
+          : draft.selectedAssigneeIds.filter(id => draftProject?.memberIds?.includes(id))
       }
     };
   });
@@ -200,7 +211,7 @@ export default function TaskDetailPage({
   const editDraft = editDefaults ? { ...fields, original: editDefaults } : null;
   const { draftStatus, hasDraft } = useCreationDraft(
     draftKey,
-    editDefaults ? { ...editDefaults, original: editDefaults } : (creation?.defaults ?? null),
+    createdTask ? null : editDefaults ? { ...editDefaults, original: editDefaults } : (creation?.defaults ?? null),
     editDraft ?? fields
   );
 
@@ -302,6 +313,11 @@ export default function TaskDetailPage({
       window.history.pushState({}, '', url);
     }
     setCurrentPage(targetPage);
+  };
+
+  const handleLeaveCreate = () => {
+    if (onReturnToProject) onReturnToProject();
+    else handleNavigateToKanban('all');
   };
 
   // Badges show persisted workload, matching the dashboard and sidebar in every mode.
@@ -630,9 +646,10 @@ export default function TaskDetailPage({
 
   // Save Task (Create or Edit)
   const handleSave = () => {
-    if (!title.trim() || !projectId || selectedAssigneeIds.length === 0) return;
+    if (createdTask || !title.trim() || !projectId || selectedAssigneeIds.length === 0) return;
 
     if (isCreateMode) {
+      if (!availableProjects.some(project => project.id === projectId)) return;
       const newCode = generateTaskCode();
       const primaryAssignee = selectedAssigneeIds[0] || currentUser.id;
       const newTask: Task = {
@@ -653,7 +670,8 @@ export default function TaskDetailPage({
       };
       onAddTask(newTask);
       clearCreationDraft(draftKey);
-      handleNavigateToKanban(projectId);
+      if (onReturnToProject) setCreatedTask(newTask);
+      else handleNavigateToKanban(projectId);
     } else if (task && canEditFullDetails && editDraft) {
       const saved = mergeTaskDraft(getTaskFields(task), editDraft);
       if (!saved.title.trim() || !saved.projectId || !saved.selectedAssigneeIds.length) return;
@@ -671,7 +689,7 @@ export default function TaskDetailPage({
         subtasks: saved.subtasks,
         attachments: saved.attachments
       };
-      onUpdateTask(updated);
+      onUpdateTask(updated, true);
       clearCreationDraft(draftKey);
       handleCloseEdit();
     }
@@ -687,6 +705,30 @@ export default function TaskDetailPage({
     ? projects 
     : projects.filter(p => p.memberIds && p.memberIds.includes(currentUser.id));
 
+  if (createdTask) {
+    return (
+      <div className="min-h-full bg-morkhe-white p-6 md:p-8 max-w-7xl mx-auto">
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7 space-y-5">
+          <div className="space-y-1">
+            <p className="text-xs text-gray-600">{targetProject?.name}</p>
+            <h1 tabIndex={-1} ref={node => { node?.focus(); }} className="text-xl font-bold text-gray-900 break-words">{createdTask.title}</h1>
+            {createdTask.deadline && (
+              <p className="text-sm text-gray-600">Tenggat waktu {formatDate(createdTask.deadline, { useFullMonth: true })}</p>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 pt-4">
+            <button type="button" onClick={handleLeaveCreate} className="rounded-full border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer">
+              Kembali ke proyek
+            </button>
+            <button type="button" onClick={() => onViewCreatedTask(createdTask)} className="rounded-full bg-morkhe-purple px-4 py-2 text-xs font-bold text-white hover:opacity-90 cursor-pointer">
+              Lihat tugas
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-full bg-morkhe-white p-6 md:p-8 space-y-6 max-w-7xl mx-auto font-sans text-gray-900 select-none">
       
@@ -694,15 +736,17 @@ export default function TaskDetailPage({
       <div className="sticky top-0 z-20 bg-morkhe-white -mx-6 md:-mx-8 px-6 md:px-8 pt-4 pb-3 -mt-6 md:-mt-8 mb-2 border-b border-gray-200/80 shadow-2xs">
         <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
           <button
-            onClick={onReturnToWorkspace ?? (() => handleNavigateToKanban('all'))}
+            onClick={onReturnToProject ?? onReturnToWorkspace ?? (() => handleNavigateToKanban('all'))}
             className="flex shrink-0 items-center gap-1 cursor-pointer font-bold text-morkhe-purple hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-morkhe-purple rounded-sm transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="underline underline-offset-2">Ruang Kerja</span>
+            <span className="underline underline-offset-2">{onReturnToProject ? 'Detail Proyek' : 'Ruang Kerja'}</span>
           </button>
           <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
           
-          {targetProject ? (
+          {targetProject && onReturnToProject ? (
+            <span className="font-semibold text-gray-700">{targetProject.code}: {targetProject.name}</span>
+          ) : targetProject ? (
             <button
               onClick={() => handleNavigateToKanban(targetProject.id)}
               className="hover:text-morkhe-purple transition-colors cursor-pointer font-bold text-gray-700"
@@ -717,7 +761,7 @@ export default function TaskDetailPage({
           <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
 
           <span className="text-gray-900 font-bold truncate max-w-[250px] sm:max-w-md">
-            {isCreateMode ? 'Buat Tugas Baru' : (task?.title || 'Detail Tugas')}
+            {isCreateMode ? (onReturnToProject ? 'Buat Tugas' : 'Buat Tugas Baru') : (task?.title || 'Detail Tugas')}
           </span>
         </div>
       </div>
@@ -748,10 +792,10 @@ export default function TaskDetailPage({
             ) : null}
             <button
               type="button"
-              onClick={() => handleNavigateToKanban('all')}
+              onClick={handleLeaveCreate}
               className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-xs font-bold transition-all cursor-pointer border border-gray-200"
             >
-              Kembali ke Papan Kerja
+              {onReturnToProject ? 'Kembali ke proyek' : 'Kembali ke Papan Kerja'}
             </button>
           </div>
         </div>
@@ -1546,7 +1590,7 @@ export default function TaskDetailPage({
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                 TARGET PROYEK <span className="text-red-500">*</span>
               </label>
-              {isEditing ? (
+              {isEditing && !onReturnToProject ? (
                 <div>
                   <select
                     value={projectId}
@@ -1593,11 +1637,16 @@ export default function TaskDetailPage({
             {/* 3. PENUGASAN ANGGOTA (2-COLUMN COMPACT GRID & RBAC STAFF RESTRICTION) */}
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center justify-between">
-                <span>PENUGASAN ANGGOTA <span className="text-red-500">*</span></span>
+                <span>{onReturnToProject && !isPM ? 'PENANGGUNG JAWAB' : 'PENUGASAN ANGGOTA'} <span className="text-red-500">*</span></span>
                 <span className="text-[9px] font-mono font-normal text-gray-400">({selectedAssigneeIds.length} Anggota)</span>
               </label>
 
-              {isEditing ? (
+              {onReturnToProject && !isPM && projectId ? (
+                <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs font-semibold text-gray-900">
+                  <img src={currentUser.avatar} alt="" className="h-5 w-5 rounded-full object-cover" />
+                  <span>Saya ({currentUser.name.split(' ')[0]})</span>
+                </div>
+              ) : isEditing ? (
                 !isPM ? (
                   /* Staff editing / creating */
                   <div className="space-y-1.5">
@@ -1899,10 +1948,10 @@ export default function TaskDetailPage({
                 )}
                 <button
                   type="button"
-                  onClick={() => handleNavigateToKanban('all')}
+                  onClick={handleLeaveCreate}
                   className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-full transition-all cursor-pointer"
                 >
-                  {hasDraft ? 'Kembali' : 'Batal'}
+                  {onReturnToProject || hasDraft ? 'Kembali' : 'Batal'}
                 </button>
                 <button
                   type="button"
@@ -1914,8 +1963,8 @@ export default function TaskDetailPage({
                       : 'bg-morkhe-purple hover:opacity-90 text-white cursor-pointer'
                   }`}
                 >
-                  <Plus className="h-4 w-4" />
-                  <span>Buat Tugas Baru</span>
+                  {onReturnToProject ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  <span>{onReturnToProject ? 'Simpan Tugas' : 'Buat Tugas Baru'}</span>
                 </button>
               </>
             )}
@@ -2007,7 +2056,7 @@ export default function TaskDetailPage({
         onConfirm={() => {
           clearCreationDraft(draftKey);
           setConfirmDiscardDraft(false);
-          if (isCreateMode) handleNavigateToKanban('all');
+          if (isCreateMode) handleLeaveCreate();
           else handleCloseEdit();
         }}
       />

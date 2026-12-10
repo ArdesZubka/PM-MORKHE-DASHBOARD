@@ -10,8 +10,8 @@ export type DraftStatus = 'saved' | 'session' | null;
 const draftPrefix = 'morkhe_create_draft:';
 const sessionDrafts = new Map<string, Draft>();
 
-export function creationDraftKey(type: 'project' | 'task', userId: string) {
-  return `${draftPrefix}${type}:${userId}`;
+export function creationDraftKey(type: 'project' | 'task', userId: string, projectId?: string) {
+  return projectId ? `${draftPrefix}${type}:${userId}:${projectId}` : `${draftPrefix}${type}:${userId}`;
 }
 
 export function taskEditDraftKey(userId: string, taskId: string) {

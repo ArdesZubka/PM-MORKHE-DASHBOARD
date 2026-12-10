@@ -15,7 +15,7 @@ import {
   DEFAULT_NOTIFICATION_SETTINGS
 } from './data/dummy';
 import { User, Project, Task, Comment, ActivityLog, Notification, NotificationSettings, CommentAttachment } from './types';
-import { ChevronDown, User as UserIcon, AtSign, X, ArrowRight, AlarmClock, RotateCcw, CheckCircle, LogOut } from 'lucide-react';
+import { ChevronDown, User as UserIcon, AtSign, X, ArrowRight, AlarmClock, RotateCcw, Check, CheckCircle, LogOut, Trash2 } from 'lucide-react';
 import { formatDate } from './utils/dateFormat';
 
 // Component imports
@@ -42,6 +42,13 @@ import { generateTaskDiffLogs, STATUS_LABELS } from './utils/activityLogger';
 import { clearAllCreationDrafts } from './utils/creationDraft';
 
 const DATA_VERSION = 'v9_comment_log_orphan_cleanup';
+const WORKSPACE_PAGES = ['P07', 'P08', 'P15', 'P16', 'P20'];
+
+interface ChangeFeedback {
+  label: string;
+  pages: string[];
+  removed?: boolean;
+}
 
 // Migration sanitizers to guarantee no stale localStorage keeps old names or avatars
 const sanitizeUser = (u: User): User => {
@@ -299,6 +306,20 @@ export default function App() {
     };
   }
   const [appToast, setAppToast] = useState<AppToastNotification | null>(null);
+  const [changeFeedback, setChangeFeedback] = useState<ChangeFeedback | null>(null);
+  const visibleFeedback = changeFeedback?.pages.includes(currentPage) ? changeFeedback : null;
+
+  useEffect(() => {
+    if (!changeFeedback) return;
+    if (!changeFeedback.pages.includes(currentPage)) {
+      setChangeFeedback(null);
+      return;
+    }
+    // The create-from-project confirmation stays visible until the user leaves it.
+    if (currentPage === 'P11') return;
+    const timer = setTimeout(() => setChangeFeedback(null), 6000);
+    return () => clearTimeout(timer);
+  }, [changeFeedback, currentPage]);
 
   useEffect(() => {
     if (appToast) {
@@ -437,13 +458,15 @@ export default function App() {
   const [isAddProjectOpen, setIsAddProjectOpen] = useState<boolean>(false);
   const [addTaskInitialStatus, setAddTaskInitialStatus] = useState<Task['status']>('todo');
   const [addTaskInitialProjectId, setAddTaskInitialProjectId] = useState<string>('');
+  const [addTaskFromProject, setAddTaskFromProject] = useState(false);
 
-  const handleOpenAddTaskModal = (initialStatus?: Task['status'], targetProjectId?: string) => {
+  const handleOpenAddTaskModal = (initialStatus?: Task['status'], targetProjectId?: string, fromProject = false) => {
     const validStatus = (typeof initialStatus === 'string' && ['todo', 'in_progress', 'review', 'done', 'canceled_on_hold'].includes(initialStatus)) 
       ? (initialStatus as Task['status'])
       : 'todo';
     setAddTaskInitialStatus(validStatus);
     setAddTaskInitialProjectId(targetProjectId || '');
+    setAddTaskFromProject(fromProject);
     setCurrentPage('P11');
   };
 
@@ -484,7 +507,8 @@ export default function App() {
 
   // Project addition handler
   const handleAddProject = (newProj: Project) => {
-    setProjects([newProj, ...projects]);
+    setProjects(previous => [newProj, ...previous]);
+    setChangeFeedback({ label: 'Proyek Tersimpan', pages: ['P06'] });
     
     // Auto-generate notification alerting team of new project kickoff!
     const alertNotif: Notification = {
@@ -498,8 +522,10 @@ export default function App() {
     setNotifications([alertNotif, ...notifications]);
   };
 
-  const handleUpdateProject = (updatedProj: Project) => {
-    setProjects(projects.map(p => p.id === updatedProj.id ? updatedProj : p));
+  const handleUpdateProject = (updatedProj: Project, showFeedback = false) => {
+    if (!projects.some(project => project.id === updatedProj.id)) return;
+    setProjects(previous => previous.map(p => p.id === updatedProj.id ? updatedProj : p));
+    if (showFeedback) setChangeFeedback({ label: 'Perubahan Proyek Tersimpan', pages: ['P19'] });
   };
 
   const handleDeleteProject = (projectId: string) => {
@@ -524,7 +550,8 @@ export default function App() {
 
   // Task addition handler
   const handleAddTask = (newTask: Task) => {
-    setTasks([newTask, ...tasks]);
+    setTasks(previous => [newTask, ...previous]);
+    setChangeFeedback({ label: 'Tugas Tersimpan', pages: addTaskFromProject ? ['P11'] : WORKSPACE_PAGES });
 
     // Send a real-time notification to the assignee!
     const alertNotif: Notification = {
@@ -729,7 +756,7 @@ export default function App() {
   };
 
   // Full Task Spec editing/updating
-  const handleUpdateTaskDetails = (updatedTask: Task) => {
+  const handleUpdateTaskDetails = (updatedTask: Task, showFeedback = false) => {
     const targetTask = tasks.find(t => t.id === updatedTask.id);
     if (targetTask) {
       const isStatusChanged = targetTask.status !== updatedTask.status;
@@ -762,6 +789,7 @@ export default function App() {
 
       setTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t));
       setSelectedTaskForDetail(prev => prev && prev.id === updatedTask.id ? updatedTask : prev);
+      if (showFeedback) setChangeFeedback({ label: 'Perubahan Tugas Tersimpan', pages: ['P09', 'P10'] });
 
       // If status was changed (e.g. from Status Dropdown in Task Control Panel), trigger toast + undo
       if (isStatusChanged) {
@@ -774,6 +802,7 @@ export default function App() {
 
   // Task deletion
   const handleDeleteTask = (taskId: string) => {
+    if (!tasks.some(task => task.id === taskId)) return;
     const nextTasks = tasks.filter(t => t.id !== taskId);
     const { cleanedComments, cleanedActivityLogs } = cleanOrphanedRecords(
       projects,
@@ -786,6 +815,7 @@ export default function App() {
     setComments(cleanedComments);
     setActivityLogs(cleanedActivityLogs);
     setSelectedTaskForDetail(null);
+    setChangeFeedback({ label: 'Tugas Dihapus', pages: WORKSPACE_PAGES, removed: true });
   };
 
   // Add Comment thread inside Task detail or Project detail
@@ -1147,6 +1177,17 @@ export default function App() {
               </div>
             </header>
 
+            <div role="status" aria-live="polite" aria-atomic="true" className={visibleFeedback ? 'mx-auto w-full max-w-7xl shrink-0 px-6 pt-4 md:px-8' : undefined}>
+              {visibleFeedback && (
+                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${visibleFeedback.removed ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}>
+                  {visibleFeedback.removed
+                    ? <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  {visibleFeedback.label}
+                </span>
+              )}
+            </div>
+
             {/* Scrollable Sub-View Area */}
             <div className="flex-1 overflow-y-auto">
               
@@ -1208,6 +1249,10 @@ export default function App() {
                     projects.find(p => p.id === new URLSearchParams(window.location.search).get('project_id')) || 
                     projects[0]
                   }
+                  onCreateTask={project => {
+                    setSelectedProjectForDetail(project);
+                    handleOpenAddTaskModal('todo', project.id, true);
+                  }}
                   onUpdateProject={handleUpdateProject}
                   onDeleteProject={handleDeleteProject}
                   onAddComment={handleAddComment}
@@ -1217,7 +1262,7 @@ export default function App() {
               )}
 
               {/* Merged "Tugas" containing both Kanban Board and Calendar view */}
-              {['P07', 'P08', 'P15', 'P16', 'P20'].includes(currentPage) && (
+              {WORKSPACE_PAGES.includes(currentPage) && (
                 <TugasPages 
                   currentPage={currentPage}
                   setCurrentPage={setCurrentPage}
@@ -1272,6 +1317,8 @@ export default function App() {
                   task={currentPage === 'P11' ? null : (selectedTaskForDetail || tasks[0])}
                   initialStatus={addTaskInitialStatus}
                   initialProjectId={addTaskInitialProjectId}
+                  onReturnToProject={currentPage === 'P11' && addTaskFromProject ? () => setCurrentPage('P19') : undefined}
+                  onViewCreatedTask={handleOpenTaskDetail}
                   onReturnToWorkspace={currentPage !== 'P11' && taskReturnPage ? () => setCurrentPage(taskReturnPage) : undefined}
                   initialTab={taskDetailInitialTab}
                   comments={currentPage === 'P11' ? [] : comments.filter(c => c.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}

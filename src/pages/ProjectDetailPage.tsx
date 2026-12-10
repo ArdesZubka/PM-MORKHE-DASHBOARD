@@ -13,6 +13,7 @@ import {
   Check, 
   X, 
   Briefcase, 
+  Plus,
   Calendar, 
   Users, 
   Building2, 
@@ -44,7 +45,8 @@ interface ProjectDetailPageProps {
   tasks: Task[];
   comments: Comment[];
   project: Project;
-  onUpdateProject: (updatedProject: Project) => void;
+  onCreateTask: (project: Project) => void;
+  onUpdateProject: (updatedProject: Project, showFeedback?: boolean) => void;
   onDeleteProject: (projectId: string) => void;
   onAddComment?: (targetId: string, content: string, attachments?: CommentAttachment[], isProjectComment?: boolean) => void;
   onEditComment?: (commentId: string, newContent: string) => void;
@@ -60,6 +62,7 @@ export default function ProjectDetailPage({
   tasks,
   comments,
   project,
+  onCreateTask,
   onUpdateProject,
   onDeleteProject,
   onAddComment,
@@ -184,7 +187,7 @@ export default function ProjectDetailPage({
       attachments: projectAttachments
     };
 
-    onUpdateProject(updated);
+    onUpdateProject(updated, true);
     setIsEditing(false);
   };
 
@@ -462,6 +465,7 @@ export default function ProjectDetailPage({
                   {project.status === 'Completed' ? 'Selesai' : project.status === 'Review' ? 'Review' : project.status === 'Ongoing' ? 'Berjalan' : 'Planning'}
                 </span>
               </div>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
               <button
                 type="button"
                 onClick={() => {
@@ -470,11 +474,22 @@ export default function ProjectDetailPage({
                   window.history.pushState({}, '', url);
                   setCurrentPage(currentUser.role === 'PM' ? 'P07' : 'P08');
                 }}
-                className="self-start sm:self-center shrink-0 px-5 py-2.5 bg-[#4949E9] hover:bg-[#3b3be0] text-white rounded-full text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+                className="shrink-0 border border-gray-300 px-5 py-2.5 bg-white hover:bg-gray-50 text-gray-800 rounded-full text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Briefcase className="h-4 w-4" />
                 <span>Buka Ruang Kerja</span>
               </button>
+              {(isPM || project.memberIds?.includes(currentUser.id)) && (
+                <button
+                  type="button"
+                  onClick={() => onCreateTask(project)}
+                  className="shrink-0 px-5 py-2.5 bg-morkhe-purple hover:opacity-90 text-white rounded-full text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Buat Tugas
+                </button>
+              )}
+              </div>
             </div>
 
             {/* Metadata Grid & Progress */}
