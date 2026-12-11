@@ -42,8 +42,8 @@ async function setupServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Morkhē Studio server is listening on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, "localhost", () => {
+    console.log(`Morkhē Studio server is listening on http://localhost:${PORT}`);
   });
 }
 
