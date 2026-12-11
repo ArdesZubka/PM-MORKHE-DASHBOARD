@@ -1,0 +1,49 @@
+<div id="breadcrumb-morkhe">
+  <div class="comparison">
+    <section>
+      <h3>Detail Proyek · Sekarang</h3>
+      <div class="screen"><header>PROYEK</header><main><div class="trail"><span class="old">← Proyek</span><span aria-hidden="true">›</span><strong>PRJ-5: Produksi Video Lanjutan FIKOM Unpad</strong></div><div class="content"><small>DETAIL PROYEK</small><b>Produksi Video Lanjutan FIKOM Unpad</b></div></main></div>
+    </section>
+    <section>
+      <h3>Detail Proyek · Usulan</h3>
+      <div class="screen"><header>PROYEK</header><main><div class="trail"><button type="button" data-destination="Direktori Proyek">← Proyek</button><span aria-hidden="true">›</span><strong>PRJ-5: Produksi Video Lanjutan FIKOM Unpad</strong></div><div class="content" data-content><small>DETAIL PROYEK</small><b>Produksi Video Lanjutan FIKOM Unpad</b></div></main></div>
+    </section>
+    <section>
+      <h3>Detail Tugas · Sekarang</h3>
+      <div class="screen"><header>RUANG KERJA</header><main><div class="trail"><span class="old">← Tugas</span><span aria-hidden="true">›</span><strong>PRJ-5</strong><span aria-hidden="true">›</span><strong>Penyuntingan Video Promosi FIKOM Unpad</strong></div><div class="content"><small>NAMA TUGAS</small><b>Penyuntingan Video Promosi FIKOM Unpad</b></div></main></div>
+    </section>
+    <section>
+      <h3>Detail Tugas · Usulan</h3>
+      <div class="screen"><header>RUANG KERJA</header><main><div class="trail"><button type="button" data-destination="Ruang Kerja">← Ruang Kerja</button><span aria-hidden="true">›</span><strong>PRJ-5</strong><span aria-hidden="true">›</span><strong>Penyuntingan Video Promosi FIKOM Unpad</strong></div><div class="content" data-content><small>NAMA TUGAS</small><b>Penyuntingan Video Promosi FIKOM Unpad</b></div></main></div>
+    </section>
+  </div>
+  <p aria-live="polite" data-feedback></p>
+</div>
+<style>
+#breadcrumb-morkhe{color-scheme:light dark;--ink:light-dark(#111827,#edf0fa);--panel:light-dark(#fff,#222735);--bg:light-dark(#f3f4fa,#191c27);--line:light-dark(#e0e4ec,#3c4458);--muted:light-dark(#586579,#b7c2d5);--purple:light-dark(#4141d4,#b7b8ff);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+#breadcrumb-morkhe .comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#breadcrumb-morkhe h3{font-size:14px;margin:0 0 7px}
+#breadcrumb-morkhe .screen{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--bg)}
+#breadcrumb-morkhe header{padding:11px 14px;border-bottom:1px solid var(--line);font-size:11px;font-weight:750;letter-spacing:.04em}
+#breadcrumb-morkhe main{padding:12px;display:grid;gap:10px}
+#breadcrumb-morkhe .trail,#breadcrumb-morkhe .content{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+#breadcrumb-morkhe .trail{display:flex;gap:6px 9px;align-items:baseline;flex-wrap:wrap;font-size:12px;min-height:56px}
+#breadcrumb-morkhe .trail>span,#breadcrumb-morkhe small{color:var(--muted)}
+#breadcrumb-morkhe .trail .old,#breadcrumb-morkhe button{font-weight:700;white-space:nowrap}
+#breadcrumb-morkhe button{font-family:inherit;font-size:inherit;color:var(--purple);background:none;border:0;padding:0;text-align:left; text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#breadcrumb-morkhe button:hover{color:light-dark(#3030a8,#d5d5ff)}
+#breadcrumb-morkhe small{display:block;font-size:11px;margin-bottom:3px}
+#breadcrumb-morkhe p{margin:10px 0 0;font-size:13px;color:var(--purple)}
+@media(max-width:620px){#breadcrumb-morkhe .comparison{grid-template-columns:1fr}}
+</style>
+<script>
+{
+  const preview = document.getElementById("breadcrumb-morkhe");
+  const feedback = preview.querySelector("[data-feedback]");
+  preview.querySelectorAll("[data-destination]").forEach(button => {
+    button.addEventListener("click", () => {
+      feedback.textContent = "Tujuan tombol ini: " + button.dataset.destination + ".";
+    });
+  });
+}
+</script>

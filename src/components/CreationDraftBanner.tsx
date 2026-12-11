@@ -1,14 +1,16 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface CreationDraftBannerProps {
   kind: 'tugas' | 'proyek';
   choosing: boolean;
+  details?: ReactNode;
   onResume: () => void;
+  onResumeExisting?: () => void;
   onStartNew: () => void;
   onCancel: () => void;
 }
 
-export default function CreationDraftBanner({ kind, choosing, onResume, onStartNew, onCancel }: CreationDraftBannerProps) {
+export default function CreationDraftBanner({ kind, choosing, details, onResume, onResumeExisting = onResume, onStartNew, onCancel }: CreationDraftBannerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -20,7 +22,10 @@ export default function CreationDraftBanner({ kind, choosing, onResume, onStartN
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3">
-        <span className="text-xs font-semibold text-indigo-900">Draf {kind} tersimpan</span>
+        <div className="min-w-0 space-y-1 text-xs text-indigo-900">
+          <p className="font-semibold">Draf {kind} tersimpan</p>
+          {details}
+        </div>
         <button type="button" onClick={onResume} className="cursor-pointer rounded-full border border-morkhe-purple bg-white px-4 py-2 text-xs font-bold text-morkhe-purple hover:bg-indigo-50">
           Lanjutkan draf {kind}
         </button>
@@ -30,7 +35,7 @@ export default function CreationDraftBanner({ kind, choosing, onResume, onStartN
         <h2 id={titleId} className="text-base font-bold">Draf {kind} masih tersimpan</h2>
         <p className="mt-2 text-sm text-gray-600">Lanjutkan isian sebelumnya atau buang draf untuk memulai {kind} baru.</p>
         <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold">
-          <button type="button" autoFocus onClick={onResume} className="cursor-pointer rounded-full bg-morkhe-purple px-4 py-2 text-white">Lanjutkan draf</button>
+          <button type="button" autoFocus onClick={onResumeExisting} className="cursor-pointer rounded-full bg-morkhe-purple px-4 py-2 text-white">Lanjutkan draf</button>
           <button type="button" onClick={onStartNew} className="cursor-pointer rounded-full border border-red-200 px-4 py-2 text-red-700 hover:bg-red-50">Buang draf dan mulai baru</button>
           <button type="button" onClick={onCancel} className="cursor-pointer rounded-full bg-gray-100 px-4 py-2 text-gray-700">Batal</button>
         </div>

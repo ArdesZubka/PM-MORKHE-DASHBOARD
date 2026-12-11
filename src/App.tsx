@@ -15,7 +15,7 @@ import {
   DEFAULT_NOTIFICATION_SETTINGS
 } from './data/dummy';
 import { User, Project, Task, Comment, ActivityLog, Notification, NotificationSettings, CommentAttachment } from './types';
-import { ChevronDown, User as UserIcon, AtSign, X, ArrowRight, AlarmClock, RotateCcw, Check, CheckCircle, LogOut, Trash2 } from 'lucide-react';
+import { ChevronDown, User as UserIcon, AtSign, X, ArrowRight, AlarmClock, RotateCcw, Check, CheckCircle, LogOut, Trash2, Bell, Clock3 } from 'lucide-react';
 import { formatDate } from './utils/dateFormat';
 
 // Component imports
@@ -291,12 +291,13 @@ export default function App() {
   // Real-time toast notification state (Mentions & Status Change with Undo)
   interface AppToastNotification {
     id: string;
-    type: 'mention' | 'status_change';
+    type: 'mention' | 'status_change' | 'notification';
     title: string;
     message: string;
     authorName?: string;
     authorAvatar?: string;
     task?: Task;
+    projectId?: string;
     statusInfo?: {
       taskId: string;
       prevStatus: Task['status'];
@@ -470,6 +471,11 @@ export default function App() {
     setCurrentPage('P11');
   };
 
+  const handleOpenTaskFromProject = (project: Project) => {
+    setSelectedProjectForDetail(project);
+    handleOpenAddTaskModal('todo', project.id, true);
+  };
+
   const handleOpenTaskDetail = (task: Task, initialTab: 'subtasks' | 'comments' | 'logs' = 'subtasks') => {
     setTaskReturnPage(['P15', 'P16', 'P20'].includes(currentPage) ? currentPage : null);
     setSelectedTaskForDetail(task);
@@ -519,7 +525,8 @@ export default function App() {
       isRead: false,
       type: 'system'
     };
-    setNotifications([alertNotif, ...notifications]);
+    setNotifications(prev => [alertNotif, ...prev]);
+    setAppToast({ id: alertNotif.id, type: 'notification', title: alertNotif.title, message: alertNotif.message, task: newTask });
   };
 
   const handleUpdateProject = (updatedProj: Project, showFeedback = false) => {
@@ -886,7 +893,8 @@ export default function App() {
         message: commentText.trim(),
         authorName: currentUser.name,
         authorAvatar: currentUser.avatar,
-        task: linkedTask
+        task: linkedTask,
+        projectId: linkedProject?.id
       });
     } else if (lowerText.includes('@')) {
       // Generic mention fallback when @ was typed
@@ -913,7 +921,8 @@ export default function App() {
         message: commentText.trim(),
         authorName: currentUser.name,
         authorAvatar: currentUser.avatar,
-        task: linkedTask
+        task: linkedTask,
+        projectId: linkedProject?.id
       });
     } else {
       // Standard notification for PM (Arah 2: Notifikasi balik ke PM saat Staff memberi tanggapan/komentar)
@@ -1249,10 +1258,7 @@ export default function App() {
                     projects.find(p => p.id === new URLSearchParams(window.location.search).get('project_id')) || 
                     projects[0]
                   }
-                  onCreateTask={project => {
-                    setSelectedProjectForDetail(project);
-                    handleOpenAddTaskModal('todo', project.id, true);
-                  }}
+                  onCreateTask={handleOpenTaskFromProject}
                   onUpdateProject={handleUpdateProject}
                   onDeleteProject={handleDeleteProject}
                   onAddComment={handleAddComment}
@@ -1272,6 +1278,7 @@ export default function App() {
                   tasks={tasks}
                   comments={comments}
                   onOpenAddTaskModal={handleOpenAddTaskModal}
+                  onResumeProjectTask={handleOpenTaskFromProject}
                   onUpdateTaskStatus={handleUpdateTaskStatus}
                   onOpenTaskDetail={handleOpenTaskDetail}
                   timelineProjectId={timelineProjectsByUser[currentUser.id] ?? 'all'}
@@ -1319,6 +1326,7 @@ export default function App() {
                   initialProjectId={addTaskInitialProjectId}
                   onReturnToProject={currentPage === 'P11' && addTaskFromProject ? () => setCurrentPage('P19') : undefined}
                   onViewCreatedTask={handleOpenTaskDetail}
+                  onOpenProjectDetail={handleOpenProjectDetail}
                   onReturnToWorkspace={currentPage !== 'P11' && taskReturnPage ? () => setCurrentPage(taskReturnPage) : undefined}
                   initialTab={taskDetailInitialTab}
                   comments={currentPage === 'P11' ? [] : comments.filter(c => c.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}
@@ -1398,11 +1406,21 @@ export default function App() {
                       }}
                       className="inline-flex items-center gap-1 text-xs font-bold text-morkhe-purple hover:text-purple-800 hover:underline cursor-pointer"
                     >
-                      <span>Buka Konteks Tugas</span>
+                      <span>Lihat tugas</span>
                       <ArrowRight className="h-3 w-3" />
                     </button>
                   </div>
                 )}
+              </div>
+            </>
+          ) : appToast.type === 'notification' ? (
+            <>
+              <div className="shrink-0 mt-0.5 p-2 bg-purple-50 text-morkhe-purple rounded-xl border border-purple-100"><Bell className="h-5 w-5" /></div>
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex items-center justify-between"><span className="text-[9px] font-bold uppercase tracking-wider text-morkhe-purple bg-purple-50 px-1.5 py-0.5 rounded">Notifikasi Baru</span><button onClick={() => setAppToast(null)} className="text-gray-400 hover:text-gray-700 p-0.5 rounded hover:bg-gray-100" aria-label="Tutup notifikasi"><X className="h-3.5 w-3.5" /></button></div>
+                <h4 className="text-xs font-bold text-gray-900 leading-tight">{appToast.title}</h4>
+                <p className="text-[11px] text-gray-600 line-clamp-2 leading-relaxed">{appToast.message}</p>
+                {appToast.task && <button onClick={() => { if (appToast.task) handleOpenTaskDetail(appToast.task); setAppToast(null); }} className="pt-1 inline-flex items-center gap-1 text-xs font-bold text-morkhe-purple hover:underline">Lihat tugas <ArrowRight className="h-3 w-3" /></button>}
               </div>
             </>
           ) : (

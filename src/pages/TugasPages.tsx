@@ -9,7 +9,7 @@ import KanbanPages from './KanbanPages';
 import CalendarPages from './CalendarPages';
 import TimelinePages from './TimelinePages';
 import { User, Task, Project, Comment } from '../types';
-import { clearCreationDraft, creationDraftKey, readCreationDraft } from '../utils/creationDraft';
+import { clearCreationDraft, creationDraftKey, readTaskCreationDraft } from '../utils/creationDraft';
 import CreationDraftBanner from '../components/CreationDraftBanner';
 
 interface TugasPagesProps {
@@ -21,6 +21,7 @@ interface TugasPagesProps {
   tasks: Task[];
   comments?: Comment[];
   onOpenAddTaskModal: (initialStatus?: Task['status'], targetProjectId?: string) => void;
+  onResumeProjectTask: (project: Project) => void;
   onUpdateTaskStatus: (
     taskId: string, 
     newStatus: Task['status'],
@@ -43,6 +44,7 @@ export default function TugasPages({
   tasks,
   comments,
   onOpenAddTaskModal,
+  onResumeProjectTask,
   onUpdateTaskStatus,
   onOpenTaskDetail,
   timelineProjectId,
@@ -55,10 +57,23 @@ export default function TugasPages({
   const isTimeline = currentPage === 'P20';
   const isKalender = currentPage === 'P15' || currentPage === 'P16';
   const draftKey = creationDraftKey('task', currentUser.id);
-  const taskDraft = readCreationDraft(draftKey);
+  const taskDraft = readTaskCreationDraft(currentUser.id);
+  const [draftSelection, setDraftSelection] = useState('');
+  const drafts: { key: string; label: string; project?: Project }[] = [];
+  if (taskDraft) drafts.push({ key: draftKey, label: `Ruang Kerja · ${taskDraft.title?.trim() || 'Tugas tanpa judul'}` });
+  for (const project of projects) {
+    if (!isPM && !project.memberIds?.includes(currentUser.id)) continue;
+    const draft = readTaskCreationDraft(currentUser.id, project.id);
+    if (draft) drafts.push({
+      key: creationDraftKey('task', currentUser.id, project.id),
+      label: `${project.name} · ${draft.title?.trim() || 'Tugas tanpa judul'}`,
+      project
+    });
+  }
+  const selectedDraft = drafts.find(draft => draft.key === draftSelection) ?? drafts[0];
   const [newTaskArgs, setNewTaskArgs] = useState<Parameters<TugasPagesProps['onOpenAddTaskModal']> | null>(null);
   const requestNewTask: TugasPagesProps['onOpenAddTaskModal'] = (...args) => {
-    if (readCreationDraft(draftKey)) setNewTaskArgs(args);
+    if (readTaskCreationDraft(currentUser.id)) setNewTaskArgs(args);
     else onOpenAddTaskModal(...args);
   };
 
@@ -142,9 +157,20 @@ export default function TugasPages({
         </div>
       </div>
 
-      {taskDraft && (
+      {selectedDraft && (
         <CreationDraftBanner kind="tugas" choosing={newTaskArgs !== null} onCancel={() => setNewTaskArgs(null)}
-          onResume={() => onOpenAddTaskModal()}
+          details={drafts.length > 1 ? (
+            <select aria-label="Pilih draf tugas" value={selectedDraft.key} onChange={event => setDraftSelection(event.target.value)}
+              className="max-w-full rounded-md border border-indigo-200 bg-white px-2 py-1 text-xs"
+            >
+              {drafts.map(draft => <option key={draft.key} value={draft.key}>{draft.label}</option>)}
+            </select>
+          ) : <p className="break-words">{selectedDraft.label}</p>}
+          onResume={() => {
+            if (selectedDraft.project) onResumeProjectTask(selectedDraft.project);
+            else onOpenAddTaskModal();
+          }}
+          onResumeExisting={() => onOpenAddTaskModal()}
           onStartNew={() => {
             if (!newTaskArgs) return;
             clearCreationDraft(draftKey);

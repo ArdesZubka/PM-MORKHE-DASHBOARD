@@ -141,7 +141,7 @@ export default function NotificationPopover({
 
       {/* Popover Window */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-[390px] sm:w-[420px] bg-white border border-gray-200 rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[560px]">
+        <div className="absolute right-0 mt-2 w-[390px] sm:w-[420px] bg-white border border-gray-200 rounded-2xl shadow-2xl z-[70] overflow-hidden flex flex-col max-h-[560px]">
           
           {/* Header */}
           <div className="p-3.5 px-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-white shrink-0">
@@ -334,18 +334,20 @@ export default function NotificationPopover({
 
           {/* Bottom Footer - Link to P13 Notification Center */}
           {view === 'list' && (
-            <div className="p-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between shrink-0">
-              <span className="text-[11px] text-gray-500 font-medium">
-                {displayedNotifications.length} dari {filteredNotifications.length} notifikasi
-              </span>
-              <button
-                id="btn-view-all-notifications"
-                onClick={handleNavigateToP13}
-                className="text-xs font-bold text-morkhe-purple hover:text-purple-700 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <span>Lihat Semua di Pusat Notifikasi</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </button>
+            <div className="p-3 bg-gray-50 border-t border-gray-100 shrink-0 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-gray-500 font-medium">
+                  {displayedNotifications.length} dari {filteredNotifications.length} notifikasi
+                </span>
+                <button
+                  id="btn-view-all-notifications"
+                  onClick={handleNavigateToP13}
+                  className="text-xs font-bold text-morkhe-purple hover:text-purple-700 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>Lihat Semua di Pusat Notifikasi</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           )}
         </div>
