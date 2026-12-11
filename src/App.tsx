@@ -298,6 +298,7 @@ export default function App() {
     authorAvatar?: string;
     task?: Task;
     projectId?: string;
+    notificationId?: string;
     statusInfo?: {
       taskId: string;
       prevStatus: Task['status'];
@@ -307,6 +308,19 @@ export default function App() {
     };
   }
   const [appToast, setAppToast] = useState<AppToastNotification | null>(null);
+  const showNotificationToast = (notification: Notification) => {
+    setAppToast({
+      id: notification.id,
+      type: notification.type === 'mention' ? 'mention' : 'notification',
+      title: notification.title,
+      message: notification.message,
+      authorName: notification.authorName,
+      authorAvatar: notification.authorAvatar,
+      task: tasks.find(task => task.id === notification.taskId),
+      projectId: notification.projectId,
+      notificationId: notification.id
+    });
+  };
   const [changeFeedback, setChangeFeedback] = useState<ChangeFeedback | null>(null);
   const visibleFeedback = changeFeedback?.pages.includes(currentPage) ? changeFeedback : null;
 
@@ -412,6 +426,7 @@ export default function App() {
       };
 
       setNotifications(prev => [capNotif, ...prev]);
+      showNotificationToast(capNotif);
     }
   };
   
@@ -523,10 +538,11 @@ export default function App() {
       message: `PM Hafidz S. memulai portofolio "${newProj.name}" untuk klien "${newProj.client}". Periksa kalender!`,
       timestamp: new Date().toISOString(),
       isRead: false,
-      type: 'system'
+      type: 'system',
+      projectId: newProj.id
     };
     setNotifications(prev => [alertNotif, ...prev]);
-    setAppToast({ id: alertNotif.id, type: 'notification', title: alertNotif.title, message: alertNotif.message, task: newTask });
+    showNotificationToast(alertNotif);
   };
 
   const handleUpdateProject = (updatedProj: Project, showFeedback = false) => {
@@ -570,7 +586,8 @@ export default function App() {
       type: 'system',
       taskId: newTask.id
     };
-    setNotifications([alertNotif, ...notifications]);
+    setNotifications(prev => [alertNotif, ...prev]);
+    setAppToast({ id: alertNotif.id, type: 'notification', title: alertNotif.title, message: alertNotif.message, task: newTask, notificationId: alertNotif.id });
   };
 
   // Re-assign task assignee handler (Triggered by AI workload auditor re-allocation)
@@ -594,6 +611,7 @@ export default function App() {
         taskId: targetTask.id
       };
       setNotifications(n => [shiftNotif, ...n]);
+      showNotificationToast(shiftNotif);
       setTasks(prev => prev.map(t => t.id === taskId ? updatedTask : t));
     }
   };
@@ -889,12 +907,15 @@ export default function App() {
       setAppToast({
         id: `toast-${Date.now()}`,
         type: 'mention',
-        title: `${currentUser.name} menandai Anda di komentar ${isProjectComment ? (linkedProject?.name || 'proyek') : (linkedTask?.title || 'tugas')}`,
+        title: mentionNotifs.some(notif => notif.mentionedUserId === currentUser.id)
+          ? `${currentUser.name} menandai Anda di komentar ${isProjectComment ? (linkedProject?.name || 'proyek') : (linkedTask?.title || 'tugas')}`
+          : `Anda menandai ${mentionedUsers.map(user => user.name).join(', ')} di komentar`,
         message: commentText.trim(),
         authorName: currentUser.name,
         authorAvatar: currentUser.avatar,
         task: linkedTask,
-        projectId: linkedProject?.id
+        projectId: linkedProject?.id,
+        notificationId: mentionNotifs.find(notif => notif.mentionedUserId === currentUser.id)?.id
       });
     } else if (lowerText.includes('@')) {
       // Generic mention fallback when @ was typed
@@ -917,12 +938,13 @@ export default function App() {
       setAppToast({
         id: `toast-${Date.now()}`,
         type: 'mention',
-        title: `${currentUser.name} menyebut Anda`,
+        title: 'Sebutan ditambahkan dalam komentar',
         message: commentText.trim(),
         authorName: currentUser.name,
         authorAvatar: currentUser.avatar,
         task: linkedTask,
-        projectId: linkedProject?.id
+        projectId: linkedProject?.id,
+        notificationId: alertNotif.id
       });
     } else {
       // Standard notification for PM (Arah 2: Notifikasi balik ke PM saat Staff memberi tanggapan/komentar)
@@ -947,6 +969,7 @@ export default function App() {
           commentId: newComment.id
         };
         setNotifications(prev => [commentNotif, ...prev]);
+        showNotificationToast(commentNotif);
       }
     }
   };
@@ -965,6 +988,20 @@ export default function App() {
   // Mark specific notification as read
   const handleMarkNotifRead = (id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+  };
+
+  const handleToastAction = (toast: AppToastNotification) => {
+    if (toast.notificationId) handleMarkNotifRead(toast.notificationId);
+    if (toast.task) {
+      handleOpenTaskDetail(toast.task, toast.type === 'mention' ? 'comments' : 'subtasks');
+    } else if (toast.projectId) {
+      const project = projects.find(item => item.id === toast.projectId);
+      if (project) handleOpenProjectDetail(project);
+      else setCurrentPage('P13');
+    } else {
+      setCurrentPage('P13');
+    }
+    setAppToast(null);
   };
 
   // Mark all notifications as read
@@ -1366,11 +1403,11 @@ export default function App() {
           {appToast.type === 'mention' ? (
             <>
               <div className="relative shrink-0 mt-0.5">
-                <img
+                {appToast.authorAvatar ? <img
                   src={appToast.authorAvatar}
                   alt={appToast.authorName || 'User'}
                   className="w-10 h-10 rounded-full object-cover border border-purple-200"
-                />
+                /> : <div className="w-10 h-10 rounded-full bg-purple-100 text-morkhe-purple flex items-center justify-center"><AtSign className="h-5 w-5" /></div>}
                 <div className="absolute -bottom-1 -right-1 bg-morkhe-purple text-white rounded-full p-0.5 ring-1 ring-white">
                   <AtSign className="h-2.5 w-2.5" />
                 </div>
@@ -1395,18 +1432,13 @@ export default function App() {
                 <p className="text-[11px] text-gray-600 line-clamp-2 leading-relaxed">
                   "{appToast.message}"
                 </p>
-                {appToast.task && (
+                {(appToast.task || appToast.projectId) && (
                   <div className="pt-1">
                     <button
-                      onClick={() => {
-                        if (appToast.task) {
-                          handleOpenTaskDetail(appToast.task);
-                          setAppToast(null);
-                        }
-                      }}
+                      onClick={() => handleToastAction(appToast)}
                       className="inline-flex items-center gap-1 text-xs font-bold text-morkhe-purple hover:text-purple-800 hover:underline cursor-pointer"
                     >
-                      <span>Lihat tugas</span>
+                      <span>{appToast.task ? 'Buka Konteks Tugas' : 'Lihat Proyek'}</span>
                       <ArrowRight className="h-3 w-3" />
                     </button>
                   </div>
@@ -1420,7 +1452,7 @@ export default function App() {
                 <div className="flex items-center justify-between"><span className="text-[9px] font-bold uppercase tracking-wider text-morkhe-purple bg-purple-50 px-1.5 py-0.5 rounded">Notifikasi Baru</span><button onClick={() => setAppToast(null)} className="text-gray-400 hover:text-gray-700 p-0.5 rounded hover:bg-gray-100" aria-label="Tutup notifikasi"><X className="h-3.5 w-3.5" /></button></div>
                 <h4 className="text-xs font-bold text-gray-900 leading-tight">{appToast.title}</h4>
                 <p className="text-[11px] text-gray-600 line-clamp-2 leading-relaxed">{appToast.message}</p>
-                {appToast.task && <button onClick={() => { if (appToast.task) handleOpenTaskDetail(appToast.task); setAppToast(null); }} className="pt-1 inline-flex items-center gap-1 text-xs font-bold text-morkhe-purple hover:underline">Lihat tugas <ArrowRight className="h-3 w-3" /></button>}
+                <button onClick={() => handleToastAction(appToast)} className="pt-1 inline-flex items-center gap-1 text-xs font-bold text-morkhe-purple hover:underline">{appToast.task ? 'Lihat tugas' : appToast.projectId ? 'Lihat proyek' : 'Lihat notifikasi'} <ArrowRight className="h-3 w-3" /></button>
               </div>
             </>
           ) : (
