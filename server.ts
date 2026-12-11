@@ -42,15 +42,6 @@ async function setupServer() {
     });
   }
 
-<<<<<<< HEAD
-=======
-  // app.listen(PORT, "0.0.0.0", () => {
-  //   console.log(`Morkhē Studio server is listening on http://0.0.0.0:${PORT}`);
-  // });
-  // app.listen(PORT, "0.0.0.0", () => {
-  //   console.log(`Morkhē Studio siap dibuka di http://127.0.0.1:${PORT}/?dev=true`);
-  // });
->>>>>>> refs/rewritten/onto
   app.listen(PORT, "localhost", () => {
     console.log(`Morkhē Studio server is listening on http://localhost:${PORT}`);
   });

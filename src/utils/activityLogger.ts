@@ -15,8 +15,9 @@ export const STATUS_LABELS: Record<Task['status'], string> = {
 };
 
 export const PRIORITY_LABELS: Record<Task['priority'], string> = {
+  '': 'Belum ditentukan',
   Low: 'Rendah',
-  Medium: 'Sedang',
+  Medium: 'Menengah',
   High: 'Tinggi',
   Critical: 'Kritis'
 };

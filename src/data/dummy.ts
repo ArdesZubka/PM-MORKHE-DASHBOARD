@@ -479,6 +479,24 @@ export const DUMMY_TASKS: Task[] = [
   }
 ];
 
+// Restore the date examples previously cleared in saved dummy tasks.
+export function restoreDummySchedules(tasks: Task[]): Task[] {
+  const previousExamples: Record<string, [string, string]> = {
+    TSK08: ['', '2026-07-09'],
+    TSK10: ['', '2026-07-16'],
+    TSK02: ['2026-06-18', ''],
+    TSK11: ['2026-07-03', ''],
+    TSK14: ['', '']
+  };
+  return tasks.map(task => {
+    const original = previousExamples[task.id];
+    const seed = DUMMY_TASKS.find(candidate => candidate.id === task.id);
+    if (!original || !seed || task.title !== seed.title || task.projectId !== seed.projectId ||
+      task.startDate !== original[0] || task.deadline !== original[1] || task.startTime || task.deadlineTime) return task;
+    return { ...task, startDate: seed.startDate, deadline: seed.deadline };
+  });
+}
+
 export const DUMMY_COMMENTS: Comment[] = [
   {
     id: 'PCOM01',

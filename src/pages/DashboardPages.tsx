@@ -246,13 +246,14 @@ export default function DashboardPages({
               window.history.pushState({}, '', url);
               setCurrentPage('P07'); 
             }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            className="p-5 rounded-xl border shadow-xs space-y-2 text-left hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            style={{ backgroundColor: '#CCF779', color: '#111827', borderColor: '#CCF779' }}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" /> Tugas Selesai
+            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors">
+              <CheckCircle2 className="h-4 w-4 shrink-0" /> Tugas Selesai
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-emerald-700">{completedTasks.length}</span>
+              <span className="text-2xl font-bold">{completedTasks.length}</span>
             </div>
           </div>
 
@@ -264,13 +265,14 @@ export default function DashboardPages({
               window.history.pushState({}, '', url);
               setCurrentPage('P07'); 
             }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            className="p-5 rounded-xl border shadow-xs space-y-2 text-left hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            style={{ backgroundColor: '#C33C54', color: '#FFFFFF', borderColor: '#C33C54' }}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
-              <XCircle className="h-4 w-4 text-rose-500 shrink-0" /> Tugas Batal/Tunda
+            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors">
+              <XCircle className="h-4 w-4 shrink-0" /> Tugas Batal/Tunda
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-rose-600">{canceledTasks.length}</span>
+              <span className="text-2xl font-bold">{canceledTasks.length}</span>
             </div>
           </div>
 
@@ -405,8 +407,8 @@ export default function DashboardPages({
                           {active.length} / {limit} Tugas Aktif
                         </span>
                         
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100 flex items-center gap-1">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-md border flex items-center gap-1" style={{ backgroundColor: '#CCF779', color: '#111827', borderColor: '#CCF779' }}>
+                          <CheckCircle2 className="h-3.5 w-3.5" />
                           {completedCount} Selesai
                         </span>
                       </div>
@@ -692,13 +694,14 @@ export default function DashboardPages({
               window.history.pushState({}, '', url);
               setCurrentPage('P08'); 
             }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            className="p-5 rounded-xl border shadow-xs space-y-2 text-left hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            style={{ backgroundColor: '#CCF779', color: '#111827', borderColor: '#CCF779' }}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" /> Tugas Selesai
+            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors">
+              <CheckCircle2 className="h-4 w-4 shrink-0" /> Tugas Selesai
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-emerald-700">{completedOwnTasks.length}</span>
+              <span className="text-2xl font-bold">{completedOwnTasks.length}</span>
             </div>
           </div>
 
@@ -710,13 +713,14 @@ export default function DashboardPages({
               window.history.pushState({}, '', url);
               setCurrentPage('P08'); 
             }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            className="p-5 rounded-xl border shadow-xs space-y-2 text-left hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
+            style={{ backgroundColor: '#C33C54', color: '#FFFFFF', borderColor: '#C33C54' }}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
-              <XCircle className="h-4 w-4 text-rose-500 shrink-0" /> Tugas Batal/Tunda
+            <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors">
+              <XCircle className="h-4 w-4 shrink-0" /> Tugas Batal/Tunda
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-rose-600">{canceledOwnTasks.length}</span>
+              <span className="text-2xl font-bold">{canceledOwnTasks.length}</span>
             </div>
           </div>
 
@@ -809,8 +813,8 @@ export default function DashboardPages({
                 }`}>
                   {activeOwnTasks.length} / {activeUser.overloadLimit} Tugas Aktif
                 </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-100 flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md border flex items-center gap-1" style={{ backgroundColor: '#CCF779', color: '#111827', borderColor: '#CCF779' }}>
+                  <CheckCircle2 className="h-3 w-3" />
                   {completedOwnTasks.length} Selesai
                 </span>
               </div>

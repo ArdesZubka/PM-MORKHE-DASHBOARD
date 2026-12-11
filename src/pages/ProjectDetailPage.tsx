@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { getStatusColor } from '../utils/statusColors';
 import { 
   ArrowLeft, 
   ChevronRight, 
@@ -473,13 +474,13 @@ export default function ProjectDetailPage({
                 <h1 className="text-xl md:text-2xl font-bold text-gray-950">
                   {project.name}
                 </h1>
-                <span className={`inline-block text-xs font-bold px-3 py-1 rounded-full uppercase border ${
-                  project.status === 'Completed' ? 'bg-green-50 text-green-700 border-green-200' :
-                  project.status === 'Review' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                  project.status === 'Ongoing' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                  'bg-gray-100 text-gray-600 border-gray-200'
-                }`}>
-                  {project.status === 'Completed' ? 'Selesai' : project.status === 'Review' ? 'Review' : project.status === 'Ongoing' ? 'Berjalan' : 'Planning'}
+                <span style={
+                  project.status === 'Completed' ? { backgroundColor: '#CCF779', color: '#111827', borderColor: '#CCF779' } :
+                  project.status === 'Ongoing' ? { backgroundColor: '#F3F4F6', color: '#1F2937', borderColor: '#E5E7EB' } :
+                  project.status === 'Review' ? { backgroundColor: '#FFFBEB', color: '#B45309', borderColor: '#FDE68A' } :
+                  { backgroundColor: '#F9FAFB', color: '#6B7280', borderColor: '#E5E7EB' }
+                } className="inline-block text-xs font-bold px-3 py-1 rounded-full uppercase border">
+                  {project.status === 'Completed' ? 'Selesai' : project.status === 'Review' ? 'Dalam Review' : project.status === 'Ongoing' ? 'Berjalan' : 'Perencanaan'}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
@@ -1152,10 +1153,10 @@ export default function ProjectDetailPage({
                   onChange={(e) => setStatus(e.target.value as any)}
                   className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-morkhe-purple focus:outline-none cursor-pointer"
                 >
-                  <option value="Planning">Planning</option>
-                  <option value="Ongoing">Berjalan (Ongoing)</option>
+                  <option value="Planning">Perencanaan</option>
+                  <option value="Ongoing">Berjalan</option>
                   <option value="Review">Dalam Review</option>
-                  <option value="Completed">Selesai (Completed)</option>
+                  <option value="Completed">Selesai</option>
                 </select>
               </div>
 

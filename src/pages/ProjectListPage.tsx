@@ -10,6 +10,7 @@ import { DUMMY_COMMENTS } from '../data/dummy';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import EmptyState from '../components/EmptyState';
 import { formatDateRange } from '../utils/dateFormat';
+import { getStatusColor } from '../utils/statusColors';
 import { clearCreationDraft, creationDraftKey, readCreationDraft } from '../utils/creationDraft';
 import CreationDraftBanner from '../components/CreationDraftBanner';
 import assetProyek from '../../assets/assetProyek.png';
@@ -170,13 +171,13 @@ export default function ProjectListPage({
                   </div>
                   
                   {/* Status Badge */}
-                  <span className={`text-[10px] font-sans font-bold px-2 py-0.5 rounded-full uppercase border shrink-0 ${
-                    p.status === 'Completed' ? 'bg-green-50 text-green-700 border-green-100' :
+                  <span style={p.status === 'Completed' ? { backgroundColor: '#CCF779', color: '#111827', borderColor: '#CCF779' } : undefined} className={`text-[10px] font-sans font-bold px-2 py-0.5 rounded-full uppercase border shrink-0 ${
+                    p.status === 'Completed' ? 'border-transparent' :
                     p.status === 'Review' ? 'bg-amber-50 text-amber-700 border-amber-100' :
                     p.status === 'Ongoing' ? 'bg-gray-100 text-gray-800 border-gray-200' :
                     'bg-gray-50 text-gray-500 border-gray-200'
                   }`}>
-                    {p.status === 'Completed' ? 'Selesai' : p.status === 'Review' ? 'Review' : p.status === 'Ongoing' ? 'Berjalan' : p.status}
+                    {p.status === 'Completed' ? 'Selesai' : p.status === 'Review' ? 'Dalam Review' : p.status === 'Ongoing' ? 'Berjalan' : 'Perencanaan'}
                   </span>
                 </div>
 

@@ -25,6 +25,7 @@ export const PAGES_LIST = [
   { id: 'P06', name: 'P06: Daftar Proyek', cat: 'Proyek' },
   { id: 'P07', name: 'P07: Kanban Board (PM)', cat: 'Proyek' },
   { id: 'P08', name: 'P08: Kanban Board (Staf)', cat: 'Proyek' },
+  { id: 'P21', name: 'P21: Daftar Tugas', cat: 'Proyek' },
   { id: 'P09', name: 'P09: Detail Tugas (PM)', cat: 'Proyek' },
   { id: 'P10', name: 'P10: Detail Tugas (Staf)', cat: 'Proyek' },
   { id: 'P11', name: 'P11: Form Tambah/Edit Tugas', cat: 'Proyek' },
@@ -158,6 +159,7 @@ export default function SandboxController({
                     <option value="P06">P06: Daftar Proyek</option>
                     <option value="P07">P07: Kanban Board (PM)</option>
                     <option value="P08">P08: Kanban Board (Staf)</option>
+                    <option value="P21">P21: Daftar Tugas (PM/Staf)</option>
                     <option value="P09">P09: Detail Tugas (PM)</option>
                     <option value="P10">P10: Detail Tugas (Staf)</option>
                     <option value="P11">P11: Form Tambah/Edit Tugas</option>

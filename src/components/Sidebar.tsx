@@ -94,7 +94,7 @@ export default function Sidebar({
       name: 'Ruang Kerja',
       icon: Briefcase,
       roles: ['PM', 'Staff'],
-      matchIds: ['P07', 'P08', 'P09', 'P10', 'P11', 'P15', 'P16', 'P20']
+      matchIds: ['P07', 'P08', 'P09', 'P10', 'P11', 'P15', 'P16', 'P20', 'P21']
     }
   ];
 

@@ -8,6 +8,7 @@ import {
   DUMMY_USERS, 
   DUMMY_PROJECTS, 
   DUMMY_TASKS, 
+  restoreDummySchedules,
   DUMMY_COMMENTS,
   DUMMY_ACTIVITY_LOGS,
   generateDeadlineNotifications,
@@ -40,9 +41,11 @@ import NotificationPopover from './components/NotificationPopover';
 import { initializeCountersFromData } from './utils/codeGenerator';
 import { generateTaskDiffLogs, STATUS_LABELS } from './utils/activityLogger';
 import { clearAllCreationDrafts } from './utils/creationDraft';
+import { isTaskAssignedToUser } from './utils/taskUtils';
+import { DEFAULT_TASK_LIST_FILTERS, type TaskListFilters } from './utils/taskListUtils';
 
 const DATA_VERSION = 'v9_comment_log_orphan_cleanup';
-const WORKSPACE_PAGES = ['P07', 'P08', 'P15', 'P16', 'P20'];
+const WORKSPACE_PAGES = ['P07', 'P08', 'P15', 'P16', 'P20', 'P21'];
 
 interface ChangeFeedback {
   label: string;
@@ -195,6 +198,11 @@ export default function App() {
     if (isAuth && savedUser) {
       try {
         const parsed = JSON.parse(savedUser);
+        const view = new URLSearchParams(window.location.search).get('view');
+        if (view === 'daftar') return 'P21';
+        if (view === 'timeline') return 'P20';
+        if (view === 'kalender') return 'P15';
+        if (view === 'papan') return parsed.role === 'PM' ? 'P07' : 'P08';
         return parsed.role === 'PM' ? 'P04' : 'P05';
       } catch (e) {
         return 'P02';
@@ -202,10 +210,21 @@ export default function App() {
     }
     return 'P02';
   });
+
+  // Workspace URLs remain available to task detail/create; elsewhere, explicit
+  // navigation must not be overridden by a stale view query on the next entry.
+  useEffect(() => {
+    if (WORKSPACE_PAGES.includes(currentPage) || ['P09', 'P10', 'P11'].includes(currentPage)) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('view')) {
+      url.searchParams.delete('view');
+      window.history.replaceState({}, '', url);
+    }
+  }, [currentPage]);
   
   const [tasks, setTasks] = useState<Task[]>(() => {
     const saved = localStorage.getItem('morkhe_tasks');
-    return saved ? JSON.parse(saved) : DUMMY_TASKS;
+    return saved ? restoreDummySchedules(JSON.parse(saved)) : DUMMY_TASKS;
   });
 
   const [projects, setProjects] = useState<Project[]>(() => {
@@ -467,14 +486,43 @@ export default function App() {
   // Task Navigation & Detail Triggers
   const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<Task | null>(null);
   const [taskReturnPage, setTaskReturnPage] = useState<string | null>(null);
-  const [timelineProjectsByUser, setTimelineProjectsByUser] = useState<Record<string, string>>({});
-  const [calendarProjectsByUser, setCalendarProjectsByUser] = useState<Record<string, string>>({});
+  const [timelineProjectsByUser, setTimelineProjectsByUser] = useState<Record<string, string>>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get('project_id');
+    return params.get('view') === 'timeline' && projectId ? { [currentUser.id]: projectId } : {};
+  });
+  const [calendarProjectsByUser, setCalendarProjectsByUser] = useState<Record<string, string>>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get('project_id');
+    return params.get('view') === 'kalender' && projectId ? { [currentUser.id]: projectId } : {};
+  });
+  const [listFiltersByUser, setListFiltersByUser] = useState<Record<string, TaskListFilters>>({});
   const [taskDetailInitialTab, setTaskDetailInitialTab] = useState<'subtasks' | 'comments' | 'logs'>('subtasks');
   const [selectedProjectForDetail, setSelectedProjectForDetail] = useState<Project | null>(null);
   const [isAddProjectOpen, setIsAddProjectOpen] = useState<boolean>(false);
   const [addTaskInitialStatus, setAddTaskInitialStatus] = useState<Task['status']>('todo');
   const [addTaskInitialProjectId, setAddTaskInitialProjectId] = useState<string>('');
   const [addTaskFromProject, setAddTaskFromProject] = useState(false);
+  const [addTaskReturnToList, setAddTaskReturnToList] = useState(false);
+
+  const handleListFiltersChange = (changes: Partial<TaskListFilters>) => {
+    setListFiltersByUser(previous => ({
+      ...previous,
+      [currentUser.id]: { ...(previous[currentUser.id] ?? DEFAULT_TASK_LIST_FILTERS), ...changes }
+    }));
+  };
+
+  const handleReturnToList = (createdProjectId?: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', 'daftar');
+    if (createdProjectId) {
+      url.searchParams.set('project_id', createdProjectId);
+      // A newly created task should be visible even if the list previously had filters.
+      handleListFiltersChange({ query: '', status: 'all', assigneeId: 'all' });
+    }
+    window.history.replaceState({}, '', url);
+    setCurrentPage('P21');
+  };
 
   const handleOpenAddTaskModal = (initialStatus?: Task['status'], targetProjectId?: string, fromProject = false) => {
     const validStatus = (typeof initialStatus === 'string' && ['todo', 'in_progress', 'review', 'done', 'canceled_on_hold'].includes(initialStatus)) 
@@ -483,6 +531,7 @@ export default function App() {
     setAddTaskInitialStatus(validStatus);
     setAddTaskInitialProjectId(targetProjectId || '');
     setAddTaskFromProject(fromProject);
+    setAddTaskReturnToList(!fromProject && currentPage === 'P21');
     setCurrentPage('P11');
   };
 
@@ -492,7 +541,7 @@ export default function App() {
   };
 
   const handleOpenTaskDetail = (task: Task, initialTab: 'subtasks' | 'comments' | 'logs' = 'subtasks') => {
-    setTaskReturnPage(['P15', 'P16', 'P20'].includes(currentPage) ? currentPage : null);
+    setTaskReturnPage(['P15', 'P16', 'P20', 'P21'].includes(currentPage) ? currentPage : null);
     setSelectedTaskForDetail(task);
     setTaskDetailInitialTab(initialTab);
     setCurrentPage(currentUser.role === 'PM' ? 'P09' : 'P10');
@@ -706,7 +755,7 @@ export default function App() {
     insertBefore: boolean = true
   ) => {
     const targetTask = tasks.find(t => t.id === taskId);
-    if (!targetTask) return;
+    if (!targetTask || (currentUser.role !== 'PM' && !isTaskAssignedToUser(targetTask, currentUser.id))) return;
 
     const prevStatus = targetTask.status;
     const isStatusChanged = prevStatus !== newStatus;
@@ -827,7 +876,8 @@ export default function App() {
 
   // Task deletion
   const handleDeleteTask = (taskId: string) => {
-    if (!tasks.some(task => task.id === taskId)) return;
+    const targetTask = tasks.find(task => task.id === taskId);
+    if (!targetTask || (currentUser.role !== 'PM' && (targetTask.assignedBy || 'USR01') !== currentUser.id)) return;
     const nextTasks = tasks.filter(t => t.id !== taskId);
     const { cleanedComments, cleanedActivityLogs } = cleanOrphanedRecords(
       projects,
@@ -1033,6 +1083,7 @@ export default function App() {
   const handleResetBaselineData = () => {
     clearAllCreationDrafts();
     setTimelineProjectsByUser({});
+    setListFiltersByUser({});
     localStorage.removeItem('morkhe_users');
     localStorage.removeItem('morkhe_current_user');
     localStorage.removeItem('morkhe_is_authenticated');
@@ -1105,7 +1156,7 @@ export default function App() {
               <div className="text-xs font-bold text-morkhe-black uppercase tracking-wider">
                 {currentPage === 'P04' || currentPage === 'P05' ? 'Dasbor' :
                  currentPage === 'P06' || currentPage === 'P19' ? 'Proyek' :
-                 ['P07', 'P08', 'P09', 'P10', 'P11', 'P15', 'P16', 'P20'].includes(currentPage) ? 'Ruang Kerja' :
+                 (WORKSPACE_PAGES.includes(currentPage) || ['P09', 'P10', 'P11'].includes(currentPage)) ? 'Ruang Kerja' :
                  currentPage === 'P13' ? 'Pusat Notifikasi' :
                  currentPage === 'P14' ? 'Pengingat Tugas' :
                  currentPage === 'P18' ? 'Pengaturan Akun' : 'Ruang Kerja'}
@@ -1304,7 +1355,7 @@ export default function App() {
                 />
               )}
 
-              {/* Merged "Tugas" containing both Kanban Board and Calendar view */}
+              {/* Ruang Kerja: Kanban, Daftar, Timeline, Kalender */}
               {WORKSPACE_PAGES.includes(currentPage) && (
                 <TugasPages 
                   currentPage={currentPage}
@@ -1318,6 +1369,9 @@ export default function App() {
                   onResumeProjectTask={handleOpenTaskFromProject}
                   onUpdateTaskStatus={handleUpdateTaskStatus}
                   onOpenTaskDetail={handleOpenTaskDetail}
+                  onDeleteTask={handleDeleteTask}
+                  listFilters={listFiltersByUser[currentUser.id] ?? DEFAULT_TASK_LIST_FILTERS}
+                  onListFiltersChange={handleListFiltersChange}
                   timelineProjectId={timelineProjectsByUser[currentUser.id] ?? 'all'}
                   onTimelineProjectChange={projectId => setTimelineProjectsByUser(previous => ({
                     ...previous,
@@ -1364,7 +1418,11 @@ export default function App() {
                   onReturnToProject={currentPage === 'P11' && addTaskFromProject ? () => setCurrentPage('P19') : undefined}
                   onViewCreatedTask={handleOpenTaskDetail}
                   onOpenProjectDetail={handleOpenProjectDetail}
-                  onReturnToWorkspace={currentPage !== 'P11' && taskReturnPage ? () => setCurrentPage(taskReturnPage) : undefined}
+                  onReturnToWorkspace={currentPage === 'P11'
+                    ? (addTaskReturnToList ? handleReturnToList : undefined)
+                    : taskReturnPage === 'P21'
+                      ? handleReturnToList
+                      : taskReturnPage ? () => setCurrentPage(taskReturnPage) : undefined}
                   initialTab={taskDetailInitialTab}
                   comments={currentPage === 'P11' ? [] : comments.filter(c => c.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}
                   activityLogs={currentPage === 'P11' ? [] : activityLogs.filter(l => l.taskId === (selectedTaskForDetail?.id || tasks[0]?.id))}

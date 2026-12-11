@@ -89,7 +89,7 @@ export interface Task {
   title: string;
   description: string;
   status: 'todo' | 'in_progress' | 'review' | 'done' | 'canceled_on_hold';
-  priority: 'Low' | 'Medium' | 'High' | 'Critical';
+  priority: '' | 'Low' | 'Medium' | 'High' | 'Critical';
   assigneeId: string;
   assigneeIds?: string[];
   assignedBy?: string; // User ID of creator/assigner (e.g., 'USR01' for PM or 'USR02' for Staff)

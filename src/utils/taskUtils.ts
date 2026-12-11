@@ -1,5 +1,14 @@
 import { Task } from '../types';
 
+/** Supports multi-member tasks as well as older tasks with only a primary assignee. */
+export const getTaskAssigneeIds = (task: Pick<Task, 'assigneeId' | 'assigneeIds'>): string[] => {
+  const assigneeIds = task.assigneeIds?.length ? task.assigneeIds : [task.assigneeId];
+  return Array.from(new Set(assigneeIds.filter(Boolean)));
+};
+
+export const isTaskAssignedToUser = (task: Pick<Task, 'assigneeId' | 'assigneeIds'>, userId: string): boolean =>
+  getTaskAssigneeIds(task).includes(userId);
+
 /**
  * Calculates active tasks for a specific user (assignee).
  * A task is active if:

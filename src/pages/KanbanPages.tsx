@@ -606,7 +606,7 @@ export default function KanbanPages({
                                     task.priority === 'Medium' ? 'bg-blue-50 text-blue-700 border border-blue-100' :
                                     'bg-gray-100 text-gray-600 border border-gray-200'
                                   }`}>
-                                    {task.priority === 'Critical' ? 'Kritis' : task.priority === 'High' ? 'Tinggi' : task.priority === 'Medium' ? 'Menengah' : 'Rendah'}
+                                    {task.priority === 'Critical' ? 'Kritis' : task.priority === 'High' ? 'Tinggi' : task.priority === 'Medium' ? 'Menengah' : task.priority === 'Low' ? 'Rendah' : '—'}
                                   </span>
                                 </div>
 

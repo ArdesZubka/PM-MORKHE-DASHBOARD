@@ -4,11 +4,13 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Trello, Calendar, Clock } from 'lucide-react';
+import { Trello, Calendar, Clock, List } from 'lucide-react';
 import KanbanPages from './KanbanPages';
+import TaskListPages from './TaskListPages';
 import CalendarPages from './CalendarPages';
 import TimelinePages from './TimelinePages';
 import { User, Task, Project, Comment } from '../types';
+import type { TaskListFilters } from '../utils/taskListUtils';
 import { clearCreationDraft, creationDraftKey, readTaskCreationDraft } from '../utils/creationDraft';
 import CreationDraftBanner from '../components/CreationDraftBanner';
 
@@ -29,6 +31,9 @@ interface TugasPagesProps {
     insertBefore?: boolean
   ) => void;
   onOpenTaskDetail: (task: Task) => void;
+  onDeleteTask: (taskId: string) => void;
+  listFilters: TaskListFilters;
+  onListFiltersChange: (changes: Partial<TaskListFilters>) => void;
   timelineProjectId: string;
   onTimelineProjectChange: (projectId: string) => void;
   calendarProjectId: string;
@@ -47,6 +52,9 @@ export default function TugasPages({
   onResumeProjectTask,
   onUpdateTaskStatus,
   onOpenTaskDetail,
+  onDeleteTask,
+  listFilters,
+  onListFiltersChange,
   timelineProjectId,
   onTimelineProjectChange,
   calendarProjectId,
@@ -54,6 +62,7 @@ export default function TugasPages({
 }: TugasPagesProps) {
   const isPM = currentUser.role === 'PM';
   const isPapan = currentPage === 'P07' || currentPage === 'P08';
+  const isList = currentPage === 'P21';
   const isTimeline = currentPage === 'P20';
   const isKalender = currentPage === 'P15' || currentPage === 'P16';
   const draftKey = creationDraftKey('task', currentUser.id);
@@ -77,47 +86,69 @@ export default function TugasPages({
     else onOpenAddTaskModal(...args);
   };
 
-  // Synchronize initial page state with URL search param
+  // Keep the URL in sync with explicit navigation (including return from task detail).
+  const activeView = isList ? 'daftar' : isTimeline ? 'timeline' : isKalender ? 'kalender' : 'papan';
   useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    const viewParam = searchParams.get('view');
-
-    if (viewParam === 'kalender') {
-      setCurrentPage('P15');
-    } else if (viewParam === 'timeline') {
-      setCurrentPage('P20');
-    } else if (viewParam === 'papan') {
-      setCurrentPage(isPM ? 'P07' : 'P08');
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('view') !== activeView) {
+      url.searchParams.set('view', activeView);
+      window.history.replaceState({}, '', url);
     }
-  }, []);
+  }, [activeView]);
 
-  const handleTabChange = (tab: 'papan' | 'timeline' | 'kalender') => {
-    if (tab === 'papan') {
-      setCurrentPage(isPM ? 'P07' : 'P08');
-      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?view=papan';
-      window.history.replaceState({ path: newUrl }, '', newUrl);
-    } else if (tab === 'timeline') {
-      setCurrentPage('P20');
-      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?view=timeline';
-      window.history.replaceState({ path: newUrl }, '', newUrl);
-    } else {
-      setCurrentPage('P15');
-      const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?view=kalender';
-      window.history.replaceState({ path: newUrl }, '', newUrl);
-    }
+  const accessibleProject = (projectId: string) => projects.some(project =>
+    project.id === projectId && (isPM || project.memberIds?.includes(currentUser.id))
+  ) ? projectId : 'all';
+  const writeProjectParam = (url: URL, projectId: string) => {
+    if (projectId === 'all') url.searchParams.delete('project_id');
+    else url.searchParams.set('project_id', projectId);
+  };
+
+  const handleTabChange = (tab: 'papan' | 'daftar' | 'timeline' | 'kalender') => {
+    const url = new URL(window.location.href);
+    // The URL is the shared workspace context. Every view reads and writes the
+    // same project_id so switching tabs never resets the selected project.
+    const urlProjectId = url.searchParams.get('project_id');
+    const rememberedProjectId = isTimeline ? timelineProjectId : isKalender ? calendarProjectId : 'all';
+    const nextProjectId = accessibleProject(urlProjectId || rememberedProjectId);
+    if (tab === 'timeline') onTimelineProjectChange(nextProjectId);
+    if (tab === 'kalender') onCalendarProjectChange(nextProjectId);
+    url.searchParams.set('view', tab);
+    writeProjectParam(url, nextProjectId);
+    window.history.replaceState({}, '', url);
+
+    if (tab === 'papan') setCurrentPage(isPM ? 'P07' : 'P08');
+    else if (tab === 'daftar') setCurrentPage('P21');
+    else if (tab === 'timeline') setCurrentPage('P20');
+    else setCurrentPage('P15');
+  };
+
+  const handleTimelineProjectChange = (projectId: string) => {
+    const url = new URL(window.location.href);
+    writeProjectParam(url, projectId);
+    window.history.replaceState({}, '', url);
+    onTimelineProjectChange(projectId);
+  };
+
+  const handleCalendarProjectChange = (projectId: string) => {
+    const url = new URL(window.location.href);
+    writeProjectParam(url, projectId);
+    window.history.replaceState({}, '', url);
+    onCalendarProjectChange(projectId);
   };
 
   return (
     <div className="p-8 space-y-6 max-w-7xl mx-auto font-sans select-none text-gray-900">
       
-      {/* Tab Switcher Header (Kanban | Timeline | Kalender) */}
+      {/* Tab Switcher Header (Kanban | Daftar | Timeline | Kalender) */}
       <div className="sticky top-0 z-20 bg-morkhe-white -mx-8 px-8 pt-4 pb-0 -mt-8 mb-6 border-b border-gray-200">
-        <div className="flex gap-6 -mb-px">
+        <div className="flex gap-6 -mb-px overflow-x-auto">
           {/* 1. Kanban Tab */}
           <button
             id="tab-kanban"
             onClick={() => handleTabChange('papan')}
-            className={`pb-3 text-sm font-bold flex items-center gap-2 transition-all border-b-2 cursor-pointer ${
+            aria-current={isPapan ? 'page' : undefined}
+            className={`pb-3 text-sm font-bold flex shrink-0 items-center gap-2 transition-all border-b-2 cursor-pointer ${
               isPapan 
                 ? 'border-black text-black' 
                 : 'border-transparent text-gray-400 hover:text-gray-900'
@@ -127,11 +158,27 @@ export default function TugasPages({
             <span>Kanban</span>
           </button>
 
-          {/* 2. Timeline Tab */}
+          {/* 2. List View Tab */}
+          <button
+            id="tab-daftar"
+            onClick={() => handleTabChange('daftar')}
+            aria-current={isList ? 'page' : undefined}
+            className={`pb-3 text-sm font-bold flex shrink-0 items-center gap-2 transition-all border-b-2 cursor-pointer ${
+              isList
+                ? 'border-black text-black'
+                : 'border-transparent text-gray-400 hover:text-gray-900'
+            }`}
+          >
+            <List className="h-4 w-4" />
+            <span>Daftar</span>
+          </button>
+
+          {/* 3. Timeline Tab */}
           <button
             id="tab-timeline"
             onClick={() => handleTabChange('timeline')}
-            className={`pb-3 text-sm font-bold flex items-center gap-2 transition-all border-b-2 cursor-pointer ${
+            aria-current={isTimeline ? 'page' : undefined}
+            className={`pb-3 text-sm font-bold flex shrink-0 items-center gap-2 transition-all border-b-2 cursor-pointer ${
               isTimeline 
                 ? 'border-black text-black' 
                 : 'border-transparent text-gray-400 hover:text-gray-900'
@@ -141,11 +188,12 @@ export default function TugasPages({
             <span>Timeline</span>
           </button>
 
-          {/* 3. Kalender Tab */}
+          {/* 4. Kalender Tab */}
           <button
             id="tab-kalender"
             onClick={() => handleTabChange('kalender')}
-            className={`pb-3 text-sm font-bold flex items-center gap-2 transition-all border-b-2 cursor-pointer ${
+            aria-current={isKalender ? 'page' : undefined}
+            className={`pb-3 text-sm font-bold flex shrink-0 items-center gap-2 transition-all border-b-2 cursor-pointer ${
               isKalender 
                 ? 'border-black text-black' 
                 : 'border-transparent text-gray-400 hover:text-gray-900'
@@ -180,7 +228,22 @@ export default function TugasPages({
       )}
 
       {/* Embedded Component views */}
-      {isTimeline ? (
+      {isList ? (
+        <React.Fragment key={currentUser.id}>
+          <TaskListPages
+            currentUser={currentUser}
+            users={users}
+            projects={projects}
+            tasks={tasks}
+            filters={listFilters}
+            onFiltersChange={onListFiltersChange}
+            onOpenTaskDetail={onOpenTaskDetail}
+            onOpenAddTaskModal={requestNewTask}
+            onDeleteTask={onDeleteTask}
+            setCurrentPage={setCurrentPage}
+          />
+        </React.Fragment>
+      ) : isTimeline ? (
         <TimelinePages 
           currentUser={currentUser}
           tasks={tasks}
@@ -190,7 +253,7 @@ export default function TugasPages({
           onOpenAddTaskModal={requestNewTask}
           setCurrentPage={setCurrentPage}
           filterProjectId={timelineProjectId}
-          onFilterProjectChange={onTimelineProjectChange}
+          onFilterProjectChange={handleTimelineProjectChange}
         />
       ) : isKalender ? (
         <CalendarPages 
@@ -203,7 +266,7 @@ export default function TugasPages({
           isNested={true}
           onOpenAddTaskModal={requestNewTask}
           filterProjectId={calendarProjectId}
-          onFilterProjectChange={onCalendarProjectChange}
+          onFilterProjectChange={handleCalendarProjectChange}
         />
       ) : (
         <KanbanPages 

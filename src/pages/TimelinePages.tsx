@@ -83,6 +83,7 @@ const getProjectTimelineStatus = (
 };
 
 interface TimelinePagesProps {
+  groupByProject?: boolean;
   currentUser: User;
   tasks: Task[];
   projects: Project[];
@@ -96,6 +97,7 @@ interface TimelinePagesProps {
 
 export default function TimelinePages({
   currentUser,
+  groupByProject = true,
   tasks,
   projects,
   users,
@@ -202,8 +204,8 @@ export default function TimelinePages({
 
   // Helper to calculate pixel position for task bar with daily precision
   const getTaskBarPosition = (startDateStr: string, deadlineStr: string) => {
-    const start = new Date(startDateStr || '2026-06-01');
-    const deadline = new Date(deadlineStr || '2026-07-09');
+    const start = new Date(startDateStr || deadlineStr);
+    const deadline = new Date(deadlineStr || startDateStr);
 
     // Days relative to 2026-06-01
     const diffStartMs = start.getTime() - timelineStartDate.getTime();
@@ -477,7 +479,7 @@ export default function TimelinePages({
                     <div key={project.id} className="bg-white">
                       
                       {/* Project Row Group Header */}
-                      <div className="flex bg-gray-50/90 border-b border-gray-200">
+                      {groupByProject && <div className="flex bg-gray-50/90 border-b border-gray-200">
                         <div className="w-80 shrink-0 sticky left-0 z-30 bg-gray-100/95 backdrop-blur-xs px-4 py-2 border-r border-gray-200 flex flex-col justify-center gap-1 shadow-2xs">
                           {/* Row 1: Project Code, Name, and Task Count */}
                           <div className="flex items-center justify-between gap-2">
@@ -524,7 +526,7 @@ export default function TimelinePages({
                             />
                           ))}
                         </div>
-                      </div>
+                      </div>}
 
                       {/* Task Rows under this Project */}
                       {projectTasks.length === 0 ? (
@@ -539,7 +541,8 @@ export default function TimelinePages({
                           const taskAssignees = taskAssigneeIds.map(id => users.find(u => u.id === id)).filter((u): u is User => Boolean(u));
                           const visibleAssignees = taskAssignees.slice(0, 3);
                           const overflowCount = taskAssignees.length - 3;
-                          const { left, width } = getTaskBarPosition(task.startDate, task.deadline);
+                          const scheduled = Boolean(task.startDate || task.deadline);
+                          const { left, width } = scheduled ? getTaskBarPosition(task.startDate, task.deadline) : { left: 0, width: 0 };
                           const statusColor = getStatusColor(task.status);
 
                           return (
@@ -555,7 +558,7 @@ export default function TimelinePages({
                                       {task.code}
                                     </span>
                                     <span className="text-[10px] text-gray-400 font-medium">
-                                      {formatDateRange(task.startDate, task.deadline)}
+                                      {!groupByProject && `${project.code} · `}{task.startDate && task.deadline ? formatDateRange(task.startDate, task.deadline) : task.startDate ? `Mulai: ${formatDate(task.startDate)}` : task.deadline ? `Tenggat: ${formatDate(task.deadline)}` : 'Belum dijadwalkan'}
                                     </span>
                                   </div>
                                   <h4 
@@ -615,7 +618,7 @@ export default function TimelinePages({
                                 ))}
 
                                 {/* Interactive Task Duration Bar */}
-                                <div
+                                {scheduled ? <div
                                   onClick={() => onOpenTaskDetail(task)}
                                   style={{ left: `${left}px`, width: `${width}px`, backgroundColor: statusColor.bg, color: statusColor.text }}
                                   className="absolute top-2 h-8 rounded-lg border border-black/10 px-2.5 flex items-center justify-between cursor-pointer transition-all duration-200 z-10 hover:z-20 hover:scale-[1.02] shadow-xs"
@@ -629,7 +632,7 @@ export default function TimelinePages({
                                   <span className="text-[9px] font-semibold opacity-90 shrink-0 ml-1 hidden sm:inline-block bg-black/20 px-1.5 py-0.5 rounded" style={{ color: statusColor.text }}>
                                     {getStatusLabel(task.status)}
                                   </span>
-                                </div>
+                                </div> : <span className="absolute left-4 top-4 text-xs text-gray-400">Belum dijadwalkan</span>}
 
                               </div>
 

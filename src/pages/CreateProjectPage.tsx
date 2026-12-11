@@ -30,10 +30,10 @@ import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 const projectDraftDefaults = {
   name: '',
   client: '',
-  status: 'Planning' as Project['status'],
+  status: '' as Project['status'] | '',
   description: '',
-  startDate: '2026-07-06',
-  endDate: '2026-08-06',
+  startDate: '',
+  endDate: '',
   selectedMemberIds: [] as string[],
   attachments: [] as TaskAttachment[],
   linkUrlInput: '',
@@ -153,13 +153,16 @@ export default function CreateProjectPage({
     setProjectAttachments(prev => prev.filter(a => a.id !== attId));
   };
 
+  const scheduleInvalid = Boolean(startDate && endDate && endDate < startDate);
+  const canSubmit = Boolean(name.trim() && client.trim() && selectedMemberIds.length && status && startDate && endDate && !scheduleInvalid);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedMemberIds.length === 0) {
       setMemberError(true);
       return;
     }
-    if (!name.trim() || !client.trim()) return;
+    if (!canSubmit || !status) return;
 
     const newProject: Project = {
       id: `PRJ-${Date.now()}`,
@@ -283,39 +286,47 @@ export default function CreateProjectPage({
         {/* Row 2: Status Proyek & Tanggal Mulai & Tenggat Waktu Akhir Grid (3 Columns) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Status Proyek</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Status Proyek <span className="text-red-500">*</span></label>
             <select
               value={status}
-              onChange={(e) => setStatus(e.target.value as any)}
+              required
+              onChange={(e) => setStatus(e.target.value as Project['status'] | '')}
               className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-morkhe-purple focus:outline-none cursor-pointer"
             >
-              <option value="Planning">Perencanaan (Planning)</option>
-              <option value="Ongoing">Berjalan (Ongoing)</option>
+              <option value="" disabled>Pilih status proyek</option>
+              <option value="Planning">Perencanaan</option>
+              <option value="Ongoing">Berjalan</option>
               <option value="Review">Dalam Review</option>
-              <option value="Completed">Selesai (Completed)</option>
+              <option value="Completed">Selesai</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Tanggal Mulai</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Tanggal Mulai <span className="text-red-500">*</span></label>
             <input
               type="date"
               value={startDate}
+              required
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-morkhe-purple focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Tenggat Waktu Akhir</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Tenggat Waktu Akhir <span className="text-red-500">*</span></label>
             <input
               type="date"
               value={endDate}
+              required
+              min={startDate || undefined}
+              aria-invalid={scheduleInvalid}
               onChange={(e) => setEndDate(e.target.value)}
               className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-morkhe-purple focus:outline-none"
             />
           </div>
         </div>
+
+        {scheduleInvalid && <p role="alert" className="text-xs text-red-600">Tenggat waktu akhir harus sama dengan atau setelah tanggal mulai.</p>}
 
         {/* Row 3: Deskripsi Proyek */}
         <div>
@@ -571,9 +582,9 @@ export default function CreateProjectPage({
 
               <button
                 type="submit"
-                disabled={selectedMemberIds.length === 0}
+                disabled={!canSubmit}
                 className={`px-5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm ${
-                  selectedMemberIds.length === 0
+                  !canSubmit
                     ? 'bg-gray-200 text-gray-400 cursor-not-allowed opacity-70 shadow-none'
                     : 'bg-morkhe-purple hover:opacity-90 text-white cursor-pointer active:scale-[0.98]'
                 }`}

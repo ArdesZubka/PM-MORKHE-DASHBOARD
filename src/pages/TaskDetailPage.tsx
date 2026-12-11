@@ -1,3 +1,5 @@
+import { PRIORITY_LABELS } from '../utils/activityLogger';
+import { isTaskScheduleInvalid as isScheduleInvalid } from '../utils/taskSchedule';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -45,7 +47,7 @@ interface TaskCreationDraft {
   description: string;
   projectId: string;
   selectedAssigneeIds: string[];
-  status: Task['status'];
+  status: Task['status'] | '';
   priority: Task['priority'];
   startDate: string;
   startTime: string;
@@ -92,11 +94,7 @@ function mergeTaskDraft(current: TaskCreationDraft, draft: TaskEditDraft): TaskC
   return merged;
 }
 
-function isScheduleInvalid({ startDate, startTime, deadline, deadlineTime }: TaskCreationDraft) {
-  if (!startDate || !deadline || (!startTime && !deadlineTime)) return false;
-  if (deadline !== startDate) return deadline < startDate;
-  return Boolean(startTime && deadlineTime && deadlineTime < startTime);
-}
+
 
 interface ScheduleFieldProps {
   label: string;
@@ -123,7 +121,7 @@ function ScheduleField({ label, timeLabel, date, time, invalid, onDateChange, on
 
   return (
     <div className="min-w-0 space-y-1">
-      <label htmlFor={id} className={labelClass}>{label}</label>
+      <label htmlFor={id} className={labelClass}>{label.replace(/ \*$/, '')}{label.endsWith('*') && <span className="text-red-500"> *</span>}</label>
       <input id={id} type="date" value={date} aria-invalid={invalid} className={inputClass}
         onChange={event => {
           const nextDate = event.target.value;
@@ -168,7 +166,7 @@ interface TaskDetailPageProps {
   task: Task | null; // Null if P11 (CREATE mode)
   initialStatus?: Task['status'];
   initialProjectId?: string;
-  onReturnToWorkspace?: () => void;
+  onReturnToWorkspace?: (createdProjectId?: string) => void;
   onReturnToProject?: () => void;
   onOpenProjectDetail: (project: Project) => void;
   onViewCreatedTask: (task: Task) => void;
@@ -223,7 +221,7 @@ export default function TaskDetailPage({
     const defaults: TaskCreationDraft = {
       title: '', description: '', projectId: project?.id ?? '',
       selectedAssigneeIds: project && !isPM ? [currentUser.id] : [],
-      status: initialStatus, priority: 'Medium', startDate: '2026-07-06', startTime: '', deadline: '2026-07-13', deadlineTime: '',
+      status: '', priority: '', startDate: '', startTime: '', deadline: '', deadlineTime: '',
       subtasks: [], attachments: [], newSubtaskTitle: '', linkUrlInput: '', linkTextInput: ''
     };
     const draft = readCreationDraft<TaskCreationDraft>(draftKey);
@@ -253,10 +251,10 @@ export default function TaskDetailPage({
   const [description, setDescription] = useState(startingFields?.description ?? '');
   const [projectId, setProjectId] = useState(startingFields?.projectId ?? '');
   const [selectedAssigneeIds, setSelectedAssigneeIds] = useState<string[]>(startingFields?.selectedAssigneeIds ?? []);
-  const [status, setStatus] = useState<Task['status']>(startingFields?.status ?? 'todo');
+  const [status, setStatus] = useState<Task['status'] | ''>(startingFields?.status ?? '');
   const statusFieldId = React.useId();
-  const statusColor = getStatusColor(status).bg;
-  const [priority, setPriority] = useState<Task['priority']>(startingFields?.priority ?? 'Medium');
+  const statusColor = (status ? getStatusColor(status).bg : '#9CA3AF');
+  const [priority, setPriority] = useState<Task['priority']>(startingFields?.priority ?? '');
   const [startDate, setStartDate] = useState(startingFields?.startDate ?? '');
   const [startTime, setStartTime] = useState(startingFields?.startTime ?? '');
   const [deadline, setDeadline] = useState(startingFields?.deadline ?? '');
@@ -283,7 +281,7 @@ export default function TaskDetailPage({
     subtasks, attachments: taskAttachments, newSubtaskTitle, linkUrlInput, linkTextInput
   };
   const scheduleInvalid = isScheduleInvalid(fields);
-  const canSaveTask = Boolean(title.trim() && projectId && selectedAssigneeIds.length && !scheduleInvalid);
+  const canSaveTask = Boolean(title.trim() && projectId && selectedAssigneeIds.length && status && startDate && deadline && !scheduleInvalid);
   const editDraft = editDefaults ? { ...fields, original: editDefaults } : null;
   const { draftStatus, hasDraft } = useCreationDraft(
     draftKey,
@@ -395,6 +393,7 @@ export default function TaskDetailPage({
 
   const handleLeaveCreate = () => {
     if (onReturnToProject) onReturnToProject();
+    else if (onReturnToWorkspace) onReturnToWorkspace();
     else handleNavigateToKanban('all');
   };
 
@@ -724,7 +723,7 @@ export default function TaskDetailPage({
 
   // Save Task (Create or Edit)
   const handleSave = () => {
-    if (createdTask || !canSaveTask) return;
+    if (createdTask || !canSaveTask || !status) return;
 
     if (isCreateMode) {
       if (!availableProjects.some(project => project.id === projectId)) return;
@@ -751,10 +750,11 @@ export default function TaskDetailPage({
       onAddTask(newTask);
       clearCreationDraft(draftKey);
       if (onReturnToProject) setCreatedTask(newTask);
+      else if (onReturnToWorkspace) onReturnToWorkspace(projectId);
       else handleNavigateToKanban(projectId);
     } else if (task && canEditFullDetails && editDraft) {
       const saved = mergeTaskDraft(getTaskFields(task), editDraft);
-      if (!saved.title.trim() || !saved.projectId || !saved.selectedAssigneeIds.length || isScheduleInvalid(saved)) return;
+      if (!saved.title.trim() || !saved.projectId || !saved.selectedAssigneeIds.length || !saved.status || !saved.startDate || !saved.deadline || isScheduleInvalid(saved)) return;
       const updated: Task = {
         ...task,
         title: saved.title.trim(),
@@ -819,7 +819,11 @@ export default function TaskDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
-              onClick={onReturnToProject ?? onReturnToWorkspace ?? (() => handleNavigateToKanban('all'))}
+              onClick={() => {
+                if (onReturnToProject) onReturnToProject();
+                else if (onReturnToWorkspace) onReturnToWorkspace();
+                else handleNavigateToKanban('all');
+              }}
               className="flex shrink-0 items-center gap-1 cursor-pointer font-bold text-morkhe-purple hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-morkhe-purple rounded-sm transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -884,7 +888,7 @@ export default function TaskDetailPage({
               onClick={handleLeaveCreate}
               className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-xs font-bold transition-all cursor-pointer border border-gray-200"
             >
-              {onReturnToProject ? 'Kembali ke proyek' : 'Kembali ke Papan Kerja'}
+              {onReturnToProject ? 'Kembali ke proyek' : onReturnToWorkspace ? 'Kembali ke Ruang Kerja' : 'Kembali ke Papan Kerja'}
             </button>
           </div>
         </div>
@@ -1892,9 +1896,9 @@ export default function TaskDetailPage({
             <div className="grid grid-cols-2 gap-3">
               {isEditing ? (
                 <>
-                  <ScheduleField label="Tanggal Mulai" timeLabel="Jam Mulai" date={startDate} time={startTime}
+                  <ScheduleField label="Tanggal Mulai *" timeLabel="Jam Mulai" date={startDate} time={startTime}
                     onDateChange={setStartDate} onTimeChange={setStartTime} />
-                  <ScheduleField label="Tenggat Waktu" timeLabel="Jam Tenggat" date={deadline} time={deadlineTime}
+                  <ScheduleField label="Tenggat Waktu *" timeLabel="Jam Tenggat" date={deadline} time={deadlineTime}
                     invalid={scheduleInvalid} onDateChange={setDeadline} onTimeChange={setDeadlineTime} />
                   {scheduleInvalid && (
                     <p role="alert" className="col-span-2 text-[11px] font-medium text-red-700">
@@ -1920,12 +1924,13 @@ export default function TaskDetailPage({
               )}
             </div>
 
+            {isEditing && (!startDate || !deadline || !status) && <p className="text-[11px] text-amber-700">Tanggal mulai, tenggat waktu, dan status wajib diisi sebelum menyimpan tugas.</p>}
             {/* 5. PRIORITAS & STATUS TUGAS (2-KOLOM SIDE-BY-SIDE) */}
             <div className="grid grid-cols-2 gap-3">
               {/* Prioritas */}
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                  PRIORITAS
+                  PRIORITAS (OPSIONAL)
                 </label>
                 {isEditing ? (
                   <select
@@ -1933,10 +1938,11 @@ export default function TaskDetailPage({
                     onChange={(e) => setPriority(e.target.value as Task['priority'])}
                     className="w-full text-xs font-semibold text-gray-900 border border-gray-300 rounded-lg p-2 bg-white focus:outline-none focus:border-black cursor-pointer"
                   >
-                    <option value="Low">Rendah (Low)</option>
-                    <option value="Medium">Menengah (Medium)</option>
-                    <option value="High">Tinggi (High)</option>
-                    <option value="Critical">Kritis (Critical)</option>
+                    <option value="">Pilih prioritas (opsional)</option>
+                    <option value="Low">Rendah</option>
+                    <option value="Medium">Menengah</option>
+                    <option value="High">Tinggi</option>
+                    <option value="Critical">Kritis</option>
                   </select>
                 ) : (
                   <div className={`text-xs font-bold px-2 py-2 rounded-lg uppercase text-center truncate ${
@@ -1945,7 +1951,7 @@ export default function TaskDetailPage({
                     priority === 'Medium' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
                     'bg-gray-100 text-gray-700 border border-gray-200'
                   }`}>
-                    {priority}
+                    {PRIORITY_LABELS[priority]}
                   </div>
                 )}
               </div>
@@ -1953,7 +1959,7 @@ export default function TaskDetailPage({
               {/* Status Tugas */}
               <div className="space-y-1">
                 <label htmlFor={statusFieldId} className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                  STATUS TUGAS
+                  STATUS TUGAS <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <span
@@ -1975,6 +1981,7 @@ export default function TaskDetailPage({
                     className="w-full cursor-pointer rounded-lg border py-2 pl-5 pr-1 text-xs font-bold text-gray-900"
                     style={{ borderColor: statusColor, backgroundColor: `color-mix(in srgb, ${statusColor} 12%, white)` }}
                   >
+                    {isEditing && <option value="" disabled>Pilih status tugas</option>}
                     <option value="todo">Perlu Dikerjakan</option>
                     <option value="in_progress">Sedang Berjalan</option>
                     <option value="review">Dalam Review</option>
@@ -2138,7 +2145,8 @@ export default function TaskDetailPage({
           if (task) {
             onDeleteTask(task.id);
             clearCreationDraft(draftKey);
-            handleNavigateToKanban('all');
+            if (onReturnToWorkspace) onReturnToWorkspace();
+            else handleNavigateToKanban('all');
           }
         }}
         onCancel={() => setIsDeleteModalOpen(false)}
