@@ -32,6 +32,8 @@ import {
 } from 'lucide-react';
 import { User, Project, Task, Comment, TaskAttachment, CommentAttachment } from '../types';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import CreationDraftBanner from '../components/CreationDraftBanner';
+import { clearCreationDraft, creationDraftKey, readTaskCreationDraft } from '../utils/creationDraft';
 import { formatDate } from '../utils/dateFormat';
 import { formatLogDateTime } from '../utils/activityLogger';
 import { getActiveTasksForUser, getWorkloadInfo } from '../utils/taskUtils';
@@ -70,6 +72,9 @@ export default function ProjectDetailPage({
   onDeleteComment
 }: ProjectDetailPageProps) {
   const isPM = currentUser.role === 'PM';
+  const canCreateTask = isPM || project.memberIds?.includes(currentUser.id);
+  const taskDraft = canCreateTask && readTaskCreationDraft(currentUser.id, project.id);
+  const [choosingTaskDraft, setChoosingTaskDraft] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -435,6 +440,18 @@ export default function ProjectDetailPage({
         </div>
       </div>
 
+      {!isEditing && taskDraft && (
+        <CreationDraftBanner kind="tugas" choosing={choosingTaskDraft}
+          details={<p className="break-words">{taskDraft.title?.trim() || 'Tugas tanpa judul'}</p>}
+          onCancel={() => setChoosingTaskDraft(false)}
+          onResume={() => onCreateTask(project)}
+          onStartNew={() => {
+            clearCreationDraft(creationDraftKey('task', currentUser.id, project.id));
+            onCreateTask(project);
+          }}
+        />
+      )}
+
       {/* Detail proyek */}
       <div className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 space-y-6 shadow-2xs">
         
@@ -479,10 +496,13 @@ export default function ProjectDetailPage({
                 <Briefcase className="h-4 w-4" />
                 <span>Buka Ruang Kerja</span>
               </button>
-              {(isPM || project.memberIds?.includes(currentUser.id)) && (
+              {canCreateTask && (
                 <button
                   type="button"
-                  onClick={() => onCreateTask(project)}
+                  onClick={() => {
+                    if (readTaskCreationDraft(currentUser.id, project.id)) setChoosingTaskDraft(true);
+                    else onCreateTask(project);
+                  }}
                   className="shrink-0 px-5 py-2.5 bg-morkhe-purple hover:opacity-90 text-white rounded-full text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />

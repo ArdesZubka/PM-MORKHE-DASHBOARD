@@ -224,16 +224,22 @@ export default function CreateProjectPage({
       
       {/* 1. BREADCRUMB NAVIGATION - STICKY HEADER */}
       <div className="sticky top-0 z-20 bg-morkhe-white -mx-6 md:-mx-8 px-6 md:px-8 pt-4 pb-3 -mt-6 md:-mt-8 mb-2 border-b border-gray-200/80 shadow-2xs">
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
-          <button
-            onClick={() => setCurrentPage('P06')}
-            className="hover:text-morkhe-purple transition-colors flex items-center gap-1 cursor-pointer font-bold"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-gray-400" />
-            <span>Proyek</span>
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
-          <span className="text-gray-900 font-bold">Buat Proyek Baru</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <button
+              onClick={() => setCurrentPage('P06')}
+              className="hover:text-morkhe-purple transition-colors flex items-center gap-1 cursor-pointer font-bold"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-gray-400" />
+              <span>Proyek</span>
+            </button>
+            <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
+            <span className="text-gray-900 font-bold">Buat Proyek Baru</span>
+          </div>
+          <CreationDraftStatus
+            status={draftStatus}
+            onDiscard={hasDraft ? () => setConfirmDiscardDraft(true) : undefined}
+          />
         </div>
       </div>
 
@@ -245,7 +251,6 @@ export default function CreateProjectPage({
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-950">
             <Plus className="h-4 w-4 text-morkhe-purple" /> Buat Proyek Baru
           </h2>
-          <CreationDraftStatus status={draftStatus} />
         </div>
 
         {/* Row 1: Nama Proyek & Organisasi Klien Grid (2 Columns) */}
@@ -556,11 +561,6 @@ export default function CreateProjectPage({
 
             {/* Right Action Buttons */}
             <div className="flex items-center gap-3 ml-auto">
-              {hasDraft && (
-                <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
-                  Buang draf
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setCurrentPage('P06')}

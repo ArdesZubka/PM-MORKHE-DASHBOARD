@@ -170,6 +170,7 @@ interface TaskDetailPageProps {
   initialProjectId?: string;
   onReturnToWorkspace?: () => void;
   onReturnToProject?: () => void;
+  onOpenProjectDetail: (project: Project) => void;
   onViewCreatedTask: (task: Task) => void;
   initialTab?: 'subtasks' | 'comments' | 'logs';
   comments: Comment[];
@@ -194,6 +195,7 @@ export default function TaskDetailPage({
   initialProjectId = '',
   onReturnToWorkspace,
   onReturnToProject,
+  onOpenProjectDetail,
   onViewCreatedTask,
   initialTab = 'subtasks',
   comments,
@@ -814,35 +816,42 @@ export default function TaskDetailPage({
       
       {/* 1. BREADCRUMB NAVIGATION (P09, P10, P11 ONLY) - STICKY HEADER */}
       <div className="sticky top-0 z-20 bg-morkhe-white -mx-6 md:-mx-8 px-6 md:px-8 pt-4 pb-3 -mt-6 md:-mt-8 mb-2 border-b border-gray-200/80 shadow-2xs">
-        <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
-          <button
-            onClick={onReturnToProject ?? onReturnToWorkspace ?? (() => handleNavigateToKanban('all'))}
-            className="flex shrink-0 items-center gap-1 cursor-pointer font-bold text-morkhe-purple hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-morkhe-purple rounded-sm transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="underline underline-offset-2">{onReturnToProject ? 'Detail Proyek' : 'Ruang Kerja'}</span>
-          </button>
-          <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
-          
-          {targetProject && onReturnToProject ? (
-            <span className="font-semibold text-gray-700">{targetProject.code}: {targetProject.name}</span>
-          ) : targetProject ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-4 py-2.5 rounded-xl shadow-2xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
-              onClick={() => handleNavigateToKanban(targetProject.id)}
-              className="hover:text-morkhe-purple transition-colors cursor-pointer font-bold text-gray-700"
+              onClick={onReturnToProject ?? onReturnToWorkspace ?? (() => handleNavigateToKanban('all'))}
+              className="flex shrink-0 items-center gap-1 cursor-pointer font-bold text-morkhe-purple hover:text-indigo-800 focus-visible:ring-2 focus-visible:ring-morkhe-purple rounded-sm transition-colors"
             >
-              {targetProject.code}: {targetProject.name}
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="underline underline-offset-2">{onReturnToProject ? 'Detail Proyek' : 'Ruang Kerja'}</span>
             </button>
-          ) : (
-            <span className="font-semibold text-gray-400">
-              {isCreateMode ? 'Pilih Proyek' : 'Proyek'}
-            </span>
-          )}
-          <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
+            <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
 
-          <span className="text-gray-900 font-bold truncate max-w-[250px] sm:max-w-md">
-            {isCreateMode ? (onReturnToProject ? 'Buat Tugas' : 'Buat Tugas Baru') : (task?.title || 'Detail Tugas')}
-          </span>
+            {targetProject ? (
+              <button
+                type="button"
+                onClick={() => onOpenProjectDetail(targetProject)}
+                className="hover:text-morkhe-purple transition-colors cursor-pointer font-bold text-gray-700"
+              >
+                {targetProject.code}: {targetProject.name}
+              </button>
+            ) : (
+              <span className="font-semibold text-gray-400">
+                {isCreateMode ? 'Pilih Proyek' : 'Proyek'}
+              </span>
+            )}
+            <ChevronRight className="h-3.5 w-3.5 text-gray-300" />
+
+            <span className="text-gray-900 font-bold truncate max-w-[250px] sm:max-w-md">
+              {isCreateMode ? (onReturnToProject ? 'Buat Tugas' : 'Buat Tugas Baru') : (task?.title || 'Detail Tugas')}
+            </span>
+          </div>
+          {(isCreateMode || isEditing) && (
+            <CreationDraftStatus
+              status={isCreateMode || hasDraft ? draftStatus : null}
+              onDiscard={hasDraft ? () => setConfirmDiscardDraft(true) : undefined}
+            />
+          )}
         </div>
       </div>
 
@@ -2013,12 +2022,6 @@ export default function TaskDetailPage({
             {/* 1. CREATE MODE ACTIONS (P11) */}
             {isCreateMode && (
               <>
-                <CreationDraftStatus status={draftStatus} />
-                {hasDraft && (
-                  <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
-                    Buang draf
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={handleLeaveCreate}
@@ -2045,12 +2048,6 @@ export default function TaskDetailPage({
             {/* 2. EDIT MODE ACTIONS */}
             {!isCreateMode && isEditing && (
               <>
-                <CreationDraftStatus status={hasDraft ? draftStatus : null} />
-                {hasDraft && (
-                  <button type="button" onClick={() => setConfirmDiscardDraft(true)} className="cursor-pointer rounded-full px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50">
-                    Buang draf
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={handleCloseEdit}

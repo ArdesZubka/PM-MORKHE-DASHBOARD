@@ -18,6 +18,10 @@ export function taskEditDraftKey(userId: string, taskId: string) {
   return `${draftPrefix}task-edit:${userId}:${taskId}`;
 }
 
+export function readTaskCreationDraft(userId: string, projectId?: string) {
+  return readCreationDraft<Draft & { title?: string }>(creationDraftKey('task', userId, projectId));
+}
+
 export function readCreationDraft<T extends Draft>(key: string): T | null {
   const sessionDraft = sessionDrafts.get(key);
   if (sessionDraft) return sessionDraft as T;

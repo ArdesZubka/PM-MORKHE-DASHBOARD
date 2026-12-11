@@ -1,0 +1,129 @@
+<div id="morkhe-project-demo" aria-label="Pratinjau alur proyek Morkhē Studio">
+  <aside>
+    <div class="mk-brand"><span aria-hidden="true">M</span><div><strong>Morkhē Studio</strong><small>Agensi Kreatif</small></div></div>
+    <div class="mk-menu">
+      <span>Dasbor</span>
+      <button type="button" data-go="directory" aria-current="page"><i data-lucide="folder" aria-hidden="true"></i> Proyek</button>
+      <span data-workspace><i data-lucide="columns-3" aria-hidden="true"></i> Ruang Kerja</span>
+    </div>
+  </aside>
+  <div class="mk-main">
+    <header><strong data-header>Proyek</strong><span>Hafidz Ardis S.</span></header>
+    <div class="mk-content">
+      <section data-page="directory">
+        <div class="mk-panel"><h2>Direktori Proyek Agensi</h2><p>Pilih proyek untuk melihat detail dan kemajuan pekerjaan.</p></div>
+        <div class="mk-grid">
+          <article class="mk-panel mk-card">
+            <div class="mk-row"><span class="mk-meta">PRJ-5 · UNIVERSITAS PADJADJARAN</span><span class="mk-pill">Planning</span></div>
+            <h3><button class="mk-title" data-go="detail" data-project="video" type="button">Produksi Video Lanjutan FIKOM Unpad</button></h3>
+            <p>Produksi video lanjutan berdasarkan naskah dan storyboard kampanye FIKOM Unpad.</p>
+            <footer><span>6 Jul 2026 – 12 Agu 2026</span><button class="mk-primary" type="button" data-go="detail" data-project="video" aria-label="Lihat Detail Proyek Produksi Video Lanjutan FIKOM Unpad">Lihat Detail Proyek <i data-lucide="arrow-right" aria-hidden="true"></i></button></footer>
+          </article>
+          <article class="mk-panel mk-card">
+            <div class="mk-row"><span class="mk-meta">PRJ-1 · KOPI SELASAR INDONESIA</span><span class="mk-pill">Berjalan</span></div>
+            <h3><button class="mk-title" data-go="detail" data-project="kopi" type="button">Brand Identity Kopi Selasar</button></h3>
+            <p>Mengembangkan panduan identitas brand, aset logo, desain kemasan, dan panduan brand media sosial.</p>
+            <footer><span>15 Jun 2026 – 20 Jul 2026</span><button class="mk-primary" type="button" data-go="detail" data-project="kopi" aria-label="Lihat Detail Proyek Brand Identity Kopi Selasar">Lihat Detail Proyek <i data-lucide="arrow-right" aria-hidden="true"></i></button></footer>
+          </article>
+        </div>
+      </section>
+      <section data-page="detail" hidden>
+        <button class="mk-back" type="button" data-go="directory">← Kembali ke Proyek</button>
+        <article class="mk-panel">
+          <div class="mk-row"><span class="mk-meta" data-code></span><span class="mk-pill" data-status></span></div>
+          <h2 data-name></h2>
+          <dl class="mk-facts"><div><dt>Organisasi Klien</dt><dd data-client></dd></div><div><dt>Tanggal Mulai</dt><dd data-start></dd></div><div><dt>Tenggat Waktu Akhir</dt><dd data-end></dd></div></dl>
+          <h3>Deskripsi Proyek</h3><p data-description></p>
+          <footer class="mk-detail-footer"><span data-progress></span><button class="mk-primary" type="button" data-go="board"><i data-lucide="columns-3" aria-hidden="true"></i> Buka Papan Kanban</button></footer>
+        </article>
+      </section>
+      <section data-page="board" hidden>
+        <button class="mk-back" type="button" data-go="detail">← Kembali ke Detail Proyek</button>
+        <div class="mk-panel"><h2>Papan Kanban</h2><p>Proyek <strong class="mk-project" data-board-project></strong></p></div>
+        <div class="mk-board">
+          <div class="mk-column"><h3>Perlu Dikerjakan</h3><p data-task="0"></p></div>
+          <div class="mk-column"><h3>Sedang Berjalan</h3><p data-task="1"></p></div>
+          <div class="mk-column"><h3>Dalam Review</h3><p data-task="2"></p></div>
+          <div class="mk-column"><h3>Selesai</h3><p data-task="3"></p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<style>
+#morkhe-project-demo{color-scheme:light dark;--ink:light-dark(#111827,#edf0fb);--canvas:light-dark(#f3f4fa,#191c27);--surface:light-dark(#fff,#222635);--line:light-dark(#e0e3ea,#393e51);--muted:light-dark(#4b5a70,#b6c0d3);--violet:#4949e9;--link:light-dark(#3737c9,#b4b6ff);display:grid;grid-template-columns:158px minmax(0,1fr);min-height:370px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--canvas);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+#morkhe-project-demo *{box-sizing:border-box} #morkhe-project-demo [hidden]{display:none!important}
+#morkhe-project-demo aside{background:#151a1d;color:#e3edf5;padding:14px 11px}
+#morkhe-project-demo .mk-brand{display:flex;align-items:center;gap:8px;margin-bottom:22px}
+#morkhe-project-demo .mk-brand>span{display:grid;place-items:center;background:#ccf982;color:#151a1d;flex:0 0 29px;height:29px;font-weight:800}
+#morkhe-project-demo small{display:block;font-size:11px;color:#bac7d2}
+#morkhe-project-demo .mk-menu{display:grid;gap:4px} #morkhe-project-demo .mk-menu>*{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:8px;text-align:left;color:inherit;background:transparent}
+#morkhe-project-demo .mk-menu [aria-current=page]{background:var(--violet);color:white}
+#morkhe-project-demo header{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+#morkhe-project-demo header>span{color:var(--muted);font-size:12px}
+#morkhe-project-demo .mk-content{padding:18px}
+#morkhe-project-demo .mk-panel,#morkhe-project-demo .mk-column{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:15px}
+#morkhe-project-demo h2{font-size:20px;line-height:1.2;margin:0} #morkhe-project-demo h3{font-size:14px;margin:0}
+#morkhe-project-demo p{margin:6px 0 0;color:var(--muted)} #morkhe-project-demo .mk-grid,#morkhe-project-demo .mk-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#morkhe-project-demo .mk-board{grid-template-columns:repeat(4,minmax(0,1fr))} #morkhe-project-demo .mk-column p{padding:8px 0;font-size:12px}
+#morkhe-project-demo .mk-card{display:flex;flex-direction:column;gap:8px} #morkhe-project-demo .mk-card p{flex:1;margin:0}
+#morkhe-project-demo .mk-row,#morkhe-project-demo footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#morkhe-project-demo footer{padding-top:12px;border-top:1px solid var(--line);margin-top:9px;color:var(--muted);font-size:12px} #morkhe-project-demo .mk-detail-footer{margin-top:20px}
+#morkhe-project-demo .mk-meta,#morkhe-project-demo .mk-pill{font-size:11px;color:var(--muted)} #morkhe-project-demo .mk-pill{background:var(--canvas);padding:2px 8px;border-radius:20px}
+#morkhe-project-demo button{font:inherit;cursor:pointer;border:0} #morkhe-project-demo button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+#morkhe-project-demo .mk-primary{background:var(--violet);color:white;border-radius:18px;padding:7px 11px;display:inline-flex;align-items:center;gap:6px;font-weight:650}
+#morkhe-project-demo .mk-primary:hover{background:#3535cf} #morkhe-project-demo .mk-title,#morkhe-project-demo .mk-back{background:none;padding:0;color:var(--link);text-align:left}
+#morkhe-project-demo .mk-title{text-decoration:underline;text-underline-offset:3px;font-weight:700} #morkhe-project-demo .mk-back{margin-bottom:12px} #morkhe-project-demo svg{width:15px;height:15px;flex:none}
+#morkhe-project-demo .mk-facts{display:flex;flex-wrap:wrap;gap:12px 32px;background:var(--canvas);border-radius:8px;padding:12px;margin:14px 0}
+#morkhe-project-demo dt{font-size:11px;color:var(--muted)} #morkhe-project-demo dd{margin:2px 0 0;font-weight:650} #morkhe-project-demo .mk-project{display:inline-block;margin-left:4px;color:var(--link)}
+@media(max-width:660px){#morkhe-project-demo{grid-template-columns:minmax(0,1fr)} #morkhe-project-demo aside{display:flex;gap:10px;align-items:center;flex-wrap:wrap} #morkhe-project-demo .mk-brand{margin:0} #morkhe-project-demo .mk-menu{display:flex;flex-wrap:wrap} #morkhe-project-demo .mk-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){#morkhe-project-demo .mk-grid{grid-template-columns:minmax(0,1fr)} #morkhe-project-demo .mk-content{padding:12px}}
+</style>
+<script>
+{
+  const root = document.getElementById("morkhe-project-demo");
+  const projects = {
+    video: {
+      code: "PRJ-5", status: "Planning", name: "Produksi Video Lanjutan FIKOM Unpad",
+      client: "Universitas Padjadjaran", start: "6 Jul 2026", end: "12 Agu 2026",
+      description: "Produksi video lanjutan berdasarkan naskah dan storyboard kampanye FIKOM Unpad.",
+      progress: "0/0 tugas selesai", tasks: ["Belum ada tugas", "Belum ada tugas", "Belum ada tugas", "Belum ada tugas"]
+    },
+    kopi: {
+      code: "PRJ-1", status: "Berjalan", name: "Brand Identity Kopi Selasar",
+      client: "Kopi Selasar Indonesia", start: "15 Jun 2026", end: "20 Jul 2026",
+      description: "Mengembangkan panduan identitas brand, aset logo, desain kemasan, dan panduan brand media sosial.",
+      progress: "1/4 tugas selesai", tasks: ["1 tugas", "1 tugas", "1 tugas", "1 tugas"]
+    }
+  };
+  const labels = { directory: "Proyek", detail: "Detail Proyek", board: "Ruang Kerja" };
+  let selected = "video";
+  function show(page, moveFocus = false) {
+    const project = projects[selected];
+    for (const key of ["code", "status", "name", "client", "start", "end", "description", "progress"]) {
+      root.querySelector("[data-" + key + "]").textContent = project[key];
+    }
+    root.querySelector("[data-board-project]").textContent = project.name;
+    root.querySelectorAll("[data-task]").forEach((cell, index) => {
+      cell.textContent = project.tasks[index];
+    });
+    root.querySelector("[data-header]").textContent = labels[page];
+    const projectNav = root.querySelector(".mk-menu button");
+    const workspaceNav = root.querySelector("[data-workspace]");
+    projectNav.removeAttribute("aria-current");
+    workspaceNav.removeAttribute("aria-current");
+    (page === "board" ? workspaceNav : projectNav).setAttribute("aria-current", "page");
+    root.querySelectorAll("[data-page]").forEach(panel => {
+      panel.hidden = panel.dataset.page !== page;
+      if (!panel.hidden && moveFocus) panel.querySelector("button").focus();
+    });
+  }
+  root.addEventListener("click", event => {
+    const action = event.target.closest("button[data-go]");
+    if (!action) return;
+    if (action.dataset.project) selected = action.dataset.project;
+    show(action.dataset.go, true);
+  });
+  show("directory");
+}
+</script>
