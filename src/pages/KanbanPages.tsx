@@ -21,6 +21,7 @@ import {
 import { User, Task, Project, Comment } from '../types';
 import { getStatusColor } from '../utils/statusColors';
 import { formatTaskDateTime } from '../utils/dateFormat';
+import { useHorizontalDragScroll } from '../hooks/useHorizontalDragScroll';
 import EmptyState from '../components/EmptyState';
 import assetKanban from '../../assets/assetKanban.png';
 import assetProyek from '../../assets/assetProyek.png';
@@ -80,6 +81,7 @@ export default function KanbanPages({
 
   // Auto-scroll references
   const boardScrollRef = useRef<HTMLDivElement>(null);
+  const dragScroll = useHorizontalDragScroll();
   const scrollSpeedRef = useRef<number>(0);
   const scrollAnimRef = useRef<number | null>(null);
 
@@ -379,8 +381,12 @@ export default function KanbanPages({
       {/* Kanban Board Layout - 3 Render Conditions */}
       <div 
         ref={boardScrollRef}
+        {...dragScroll}
         onDragOver={hasAccessibleProject && filteredTasks.length > 0 ? handleBoardDragOver : undefined}
-        className="w-full overflow-x-auto pb-4 kanban-board-scroll scroll-smooth"
+        className="w-full overflow-x-auto pb-4 kanban-board-scroll scroll-smooth drag-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Papan Kanban"
       >
         <div className="grid grid-cols-[repeat(5,280px)] sm:grid-cols-[repeat(5,305px)] gap-4 items-start min-w-max pb-1">
           
@@ -571,6 +577,7 @@ export default function KanbanPages({
                               {showPlaceholderBefore && renderPlaceholder()}
                               <div
                                 id={`task-card-${task.id}`}
+                                data-no-drag-scroll
                                 draggable={isDraggable}
                                 onDragStart={(e) => handleDragStart(e, task)}
                                 onDragEnd={() => {
