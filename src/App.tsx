@@ -623,7 +623,7 @@ export default function App() {
   // Task addition handler
   const handleAddTask = (newTask: Task) => {
     setTasks(previous => [newTask, ...previous]);
-    setChangeFeedback({ label: 'Tugas Tersimpan', pages: addTaskFromProject ? ['P11'] : WORKSPACE_PAGES });
+    setChangeFeedback({ label: 'Tugas Tersimpan', pages: WORKSPACE_PAGES });
 
     // Send a real-time notification to the assignee!
     const alertNotif: Notification = {

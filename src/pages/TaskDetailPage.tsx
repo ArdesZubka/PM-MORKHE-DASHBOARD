@@ -749,7 +749,7 @@ export default function TaskDetailPage({
       };
       onAddTask(newTask);
       clearCreationDraft(draftKey);
-      if (onReturnToProject) setCreatedTask(newTask);
+      if (onReturnToProject) handleNavigateToKanban(projectId);
       else if (onReturnToWorkspace) onReturnToWorkspace(projectId);
       else handleNavigateToKanban(projectId);
     } else if (task && canEditFullDetails && editDraft) {
