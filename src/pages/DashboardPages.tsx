@@ -12,12 +12,48 @@ import {
   Users, 
   AlertTriangle, 
   Clock, 
-  Sparkles, 
   Info
 } from 'lucide-react';
 import { User, Project, Task, Comment } from '../types';
 import { getActiveTasksForUser, getWorkloadInfo } from '../utils/taskUtils';
 import { formatDate } from '../utils/dateFormat';
+import { STATUS_COLORS_BY_ID } from '../utils/statusColors';
+
+const ACTIVE_STATUSES = [
+  { id: 'todo', label: 'Perlu Dikerjakan' },
+  { id: 'in_progress', label: 'Sedang Berjalan' },
+  { id: 'review', label: 'Dalam Review' }
+] as const;
+
+function ActiveTaskBreakdown({ tasks }: { tasks: Task[] }) {
+  const segments = ACTIVE_STATUSES.map(status => ({
+    ...status,
+    count: tasks.filter(task => task.status === status.id).length
+  }));
+  const total = segments.reduce((sum, segment) => sum + segment.count, 0);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-gray-100" role="img"
+        aria-label={segments.map(segment => `${segment.label}: ${segment.count}`).join(', ')}>
+        {segments.map(segment => (
+          <div key={segment.id} style={{
+            width: `${total ? segment.count / total * 100 : 0}%`,
+            backgroundColor: STATUS_COLORS_BY_ID[segment.id].bg
+          }} />
+        ))}
+      </div>
+      <div className="grid grid-cols-3 divide-x divide-gray-200">
+        {segments.map(segment => (
+          <div key={segment.id} className="min-w-0 px-2 first:pl-0 last:pr-0">
+            <div className="text-base font-bold leading-tight text-gray-950">{segment.count}</div>
+            <div className="mt-0.5 text-[10px] sm:text-[11px] leading-tight text-gray-500">{segment.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface DashboardPagesProps {
   currentPage: string;
@@ -38,7 +74,6 @@ export default function DashboardPages({
   users,
   projects,
   tasks,
-  comments,
   onOpenTaskDetail,
   onUpdateUserLimit
 }: DashboardPagesProps) {
@@ -67,7 +102,7 @@ export default function DashboardPages({
 
   // Calculations for PM
   const activeProjects = projects.filter(p => p.status !== 'Completed');
-  const activeTasks = tasks.filter(t => t.status !== 'done' && t.status !== 'canceled_on_hold');
+  const activeTasks = tasks.filter(t => ACTIVE_STATUSES.some(status => status.id === t.status));
   const completedTasks = tasks.filter(t => t.status === 'done');
   const canceledTasks = tasks.filter(t => t.status === 'canceled_on_hold');
   
@@ -136,7 +171,7 @@ export default function DashboardPages({
                 Lingkup Eksekutif PM
               </span>
               <span className="text-gray-400 text-xs font-sans font-medium">
-                • Studi Kasus Universitas Padjadjaran
+                • Studi Kasus Morkhē Studio
               </span>
             </div>
             
@@ -173,19 +208,19 @@ export default function DashboardPages({
             <button 
               id="p04-header-proyek-aktif"
               onClick={() => setCurrentPage('P06')}
-              className="w-full bg-white p-3.5 sm:px-5 sm:py-3 rounded-xl border border-gray-200 shadow-xs flex items-center justify-between gap-6 hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all text-left cursor-pointer group"
+              className="w-full bg-[#4949E9] text-[#F4F5FA] p-3.5 sm:px-5 sm:py-3 rounded-xl border border-[#4949E9] shadow-xs flex items-center justify-between gap-6 hover:ring-1 hover:ring-morkhe-black transition-all text-left cursor-pointer group"
             >
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors">
                   <FolderOpen className="h-4 w-4" /> Proyek Aktif
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-3xl font-bold text-gray-950">{activeProjects.length}</span>
-                  <span className="text-xs text-gray-500 font-medium">Proyek Berjalan</span>
+                  <span className="text-2xl sm:text-3xl font-bold">{activeProjects.length}</span>
+                  <span className="text-xs font-medium">Proyek Berjalan</span>
                 </div>
               </div>
-              <div className="bg-[#EBFBD8] w-10 h-10 rounded-full flex items-center justify-center shrink-0 group-hover:bg-[#d8f8b8] transition-colors">
-                <FolderOpen className="h-5 w-5 text-morkhe-black" />
+              <div className="bg-white/15 w-10 h-10 rounded-full flex items-center justify-center shrink-0 group-hover:bg-white/20 transition-colors">
+                <FolderOpen className="h-5 w-5" />
               </div>
             </button>
           </div>
@@ -201,7 +236,7 @@ export default function DashboardPages({
               window.history.pushState({}, '', url);
               setCurrentPage('P07'); 
             }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group relative"
+            className="sm:col-span-2 bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group relative"
           >
             <div className="flex items-center justify-between gap-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
@@ -236,6 +271,7 @@ export default function DashboardPages({
               <span className="text-2xl font-bold text-gray-950">{activeTasks.length}</span>
               <span className="text-xs text-gray-500 font-medium">Dalam Pengerjaan</span>
             </div>
+            <ActiveTaskBreakdown tasks={activeTasks} />
           </div>
 
           {/* Card 2: TUGAS SELESAI */}
@@ -276,24 +312,6 @@ export default function DashboardPages({
             </div>
           </div>
 
-          {/* Card 4: KOMENTAR */}
-          <div 
-            onClick={() => {
-              const url = new URL(window.location.href);
-              url.searchParams.delete('project_id');
-              window.history.pushState({}, '', url);
-              setCurrentPage('P07'); 
-            }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
-          >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
-              <Sparkles className="h-4 w-4 text-morkhe-purple shrink-0" /> Diskusi &amp; Komentar
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-gray-950">{comments.length}</span>
-              <span className="text-xs text-gray-500 font-medium">Diskusi Proyek &amp; Tugas</span>
-            </div>
-          </div>
         </div>
 
         {/* 3. Section: Kapasitas Tim & Beban Kerja (Grid 2 Kolom) */}
@@ -548,9 +566,6 @@ export default function DashboardPages({
     const staffProjectIds = new Set(ownTasks.map(t => t.projectId));
     const staffActiveProjects = projects.filter(p => staffProjectIds.has(p.id) && p.status !== 'Completed');
 
-    // Scoped comments on staff tasks
-    const ownTaskIds = new Set(ownTasks.map(t => t.id));
-    const staffCommentsCount = comments.filter(c => ownTaskIds.has(c.taskId)).length;
 
     // Sorted active own tasks by nearest deadline
     const sortedActiveOwnTasks = [...activeOwnTasks].sort((a, b) => {
@@ -584,13 +599,13 @@ export default function DashboardPages({
                 Lingkup Staf
               </span>
               <span className="text-gray-400 text-xs font-sans font-medium">
-                • Skripsi Universitas Padjadjaran
+                • Studi Kasus Morkhē Studio
               </span>
             </div>
             
             <div className="flex items-center gap-2 mt-1.5">
               <h1 className="text-xl font-bold text-gray-950 tracking-tight">
-                Papan Kerja Kreatif
+                Dasbor Pribadi
               </h1>
               
               <div className="relative inline-flex items-center group shrink-0">
@@ -621,19 +636,19 @@ export default function DashboardPages({
             <button 
               id="p05-header-proyek-aktif"
               onClick={() => setCurrentPage('P06')}
-              className="w-full bg-white p-3.5 sm:px-5 sm:py-3 rounded-xl border border-gray-200 shadow-xs flex items-center justify-between gap-6 hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all text-left cursor-pointer group"
+              className="w-full bg-[#4949E9] text-[#F4F5FA] p-3.5 sm:px-5 sm:py-3 rounded-xl border border-[#4949E9] shadow-xs flex items-center justify-between gap-6 hover:ring-1 hover:ring-morkhe-black transition-all text-left cursor-pointer group"
             >
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
+                <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors">
                   <FolderOpen className="h-4 w-4" /> Proyek Aktif Saya
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl sm:text-3xl font-bold text-gray-950">{staffActiveProjects.length}</span>
-                  <span className="text-xs text-gray-500 font-medium">Proyek Berjalan</span>
+                  <span className="text-2xl sm:text-3xl font-bold">{staffActiveProjects.length}</span>
+                  <span className="text-xs font-medium">Proyek Berjalan</span>
                 </div>
               </div>
-              <div className="bg-[#EBFBD8] w-10 h-10 rounded-full flex items-center justify-center shrink-0 group-hover:bg-[#d8f8b8] transition-colors">
-                <FolderOpen className="h-5 w-5 text-morkhe-black" />
+              <div className="bg-white/15 w-10 h-10 rounded-full flex items-center justify-center shrink-0 group-hover:bg-white/20 transition-colors">
+                <FolderOpen className="h-5 w-5" />
               </div>
             </button>
           </div>
@@ -649,7 +664,7 @@ export default function DashboardPages({
               window.history.pushState({}, '', url);
               setCurrentPage('P08'); 
             }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group relative"
+            className="sm:col-span-2 bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group relative"
           >
             <div className="flex items-center justify-between gap-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
@@ -684,6 +699,7 @@ export default function DashboardPages({
               <span className="text-2xl font-bold text-gray-950">{activeOwnTasks.length}</span>
               <span className="text-xs text-gray-500 font-medium">Dalam Pengerjaan</span>
             </div>
+            <ActiveTaskBreakdown tasks={activeOwnTasks} />
           </div>
 
           {/* Card 2: TUGAS SELESAI */}
@@ -724,24 +740,6 @@ export default function DashboardPages({
             </div>
           </div>
 
-          {/* Card 4: KOMENTAR */}
-          <div 
-            onClick={() => {
-              const url = new URL(window.location.href);
-              url.searchParams.delete('project_id');
-              window.history.pushState({}, '', url);
-              setCurrentPage('P08'); 
-            }}
-            className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs space-y-2 text-left hover:border-morkhe-black hover:ring-1 hover:ring-morkhe-black transition-all cursor-pointer group"
-          >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 group-hover:text-morkhe-black flex items-center gap-1.5 transition-colors">
-              <Sparkles className="h-4 w-4 text-morkhe-purple shrink-0" /> Diskusi &amp; Komentar
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-gray-950">{staffCommentsCount}</span>
-              <span className="text-xs text-gray-500 font-medium">Diskusi Proyek &amp; Tugas</span>
-            </div>
-          </div>
         </div>
 
         {/* 4. Section: Kapasitas Kerja Saya (Full Width) */}
