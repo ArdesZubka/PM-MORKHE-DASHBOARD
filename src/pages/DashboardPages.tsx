@@ -33,8 +33,8 @@ function ActiveTaskBreakdown({ tasks }: { tasks: Task[] }) {
   const total = segments.reduce((sum, segment) => sum + segment.count, 0);
 
   return (
-    <div className="space-y-2">
-      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-gray-100" role="img"
+    <div className="space-y-3">
+      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-100" role="img"
         aria-label={segments.map(segment => `${segment.label}: ${segment.count}`).join(', ')}>
         {segments.map(segment => (
           <div key={segment.id} style={{
@@ -819,7 +819,7 @@ export default function DashboardPages({
             </div>
 
             {/* Progress Bar */}
-            <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden">
+            <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
               <div 
                 className={`h-full rounded-full transition-all duration-300 ${
                   staffWorkload.isOverloaded 
