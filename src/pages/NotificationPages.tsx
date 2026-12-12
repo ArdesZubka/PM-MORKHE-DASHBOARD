@@ -31,6 +31,7 @@ interface NotificationPagesProps {
   onClearAll: () => void;
   onSaveSettings: (settings: NotificationSettings) => boolean;
   onOpenTaskDetail: (task: Task, initialTab?: 'subtasks' | 'comments' | 'logs') => void;
+  onOpenProject: (id: string) => void;
 }
 
 export default function NotificationPages({
@@ -44,7 +45,8 @@ export default function NotificationPages({
   onMarkAllAsRead,
   onClearAll,
   onSaveSettings,
-  onOpenTaskDetail
+  onOpenTaskDetail,
+  onOpenProject
 }: NotificationPagesProps) {
   const [activeTab, setActiveTab] = useState<'all' | 'mentions'>('all');
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -273,6 +275,7 @@ export default function NotificationPages({
                   linkedTask={linkedTask}
                   onMarkAsRead={onMarkAsRead}
                   onOpenTaskDetail={onOpenTaskDetail}
+                  onOpenProject={onOpenProject}
                 />
               );
             })

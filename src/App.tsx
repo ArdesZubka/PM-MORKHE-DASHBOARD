@@ -1180,6 +1180,7 @@ export default function App() {
                   tasks={tasks}
                   currentUser={currentUser}
                   onMarkAsRead={handleMarkNotifRead}
+                  onOpenProject={(id) => { const project = projects.find(p => p.id === id); if (project) handleOpenProjectDetail(project); }}
                   onMarkAllAsRead={handleMarkAllAsRead}
                   onClearAll={handleClearNotifications}
                   onSaveSettings={handleSaveNotificationSettings}
@@ -1395,6 +1396,7 @@ export default function App() {
                   tasks={tasks}
                   currentUser={currentUser}
                   onMarkAsRead={handleMarkNotifRead}
+                  onOpenProject={(id) => { const project = projects.find(p => p.id === id); if (project) handleOpenProjectDetail(project); }}
                   onMarkAllAsRead={handleMarkAllAsRead}
                   onClearAll={handleClearNotifications}
                   onSaveSettings={handleSaveNotificationSettings}

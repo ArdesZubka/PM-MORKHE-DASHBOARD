@@ -29,6 +29,7 @@ interface NotificationPopoverProps {
   onClearAll: () => void;
   onSaveSettings: (settings: NotificationSettings) => boolean;
   onOpenTaskDetail: (task: Task, initialTab?: 'subtasks' | 'comments' | 'logs') => void;
+  onOpenProject: (id: string) => void;
   onNavigateToPage?: (page: string) => void;
 }
 
@@ -42,6 +43,7 @@ export default function NotificationPopover({
   onClearAll,
   onSaveSettings,
   onOpenTaskDetail,
+  onOpenProject,
   onNavigateToPage
 }: NotificationPopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -300,6 +302,7 @@ export default function NotificationPopover({
                       linkedTask={linkedTask}
                       onMarkAsRead={onMarkAsRead}
                       onOpenTaskDetail={onOpenTaskDetail}
+                      onOpenProject={onOpenProject}
                       onCloseParent={() => setIsOpen(false)}
                     />
                   );

@@ -23,6 +23,7 @@ interface NotificationItemProps {
   linkedTask?: Task;
   onMarkAsRead: (id: string) => void;
   onOpenTaskDetail?: (task: Task, initialTab?: 'subtasks' | 'comments' | 'logs') => void;
+  onOpenProject?: (id: string) => void;
   onCloseParent?: () => void;
 }
 
@@ -32,6 +33,7 @@ export default function NotificationItem({
   linkedTask,
   onMarkAsRead,
   onOpenTaskDetail,
+  onOpenProject,
   onCloseParent
 }: NotificationItemProps) {
   const isUnread = !notification.isRead;
@@ -234,6 +236,18 @@ export default function NotificationItem({
             >
               <span>Lihat tugas</span>
               <ArrowRight className="h-3 w-3" />
+            </button>
+          ) : notification.projectId && onOpenProject ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (isUnread) onMarkAsRead(notification.id);
+                onOpenProject(notification.projectId!);
+                onCloseParent?.();
+              }}
+              className={`inline-flex items-center gap-1 font-bold text-morkhe-purple hover:underline cursor-pointer ${compact ? 'text-[10px]' : 'text-xs'}`}
+            >
+              Lihat Proyek <ArrowRight className="h-3 w-3" />
             </button>
           ) : (
             <div />
