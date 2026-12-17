@@ -541,19 +541,21 @@ export default function ProjectDetailPage({
               {/* Task Progress Bar */}
               {(() => {
                 const completedTasks = projectTasks.filter(t => t.status === 'done').length;
+                const canceledTasks = projectTasks.filter(t => t.status === 'canceled_on_hold').length;
                 const totalTasks = projectTasks.length;
-                const pct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                const completedPct = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+                const canceledPct = totalTasks > 0 ? (canceledTasks / totalTasks) * 100 : 0;
                 return (
-                  <div className="p-4 bg-gray-50/80 rounded-xl border border-gray-200/80 space-y-2">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-gray-500 font-bold uppercase tracking-wider text-[10px]">Pekerjaan Selesai</span>
+                  <div className="p-4 bg-gray-50/80 rounded-xl border border-gray-200/80 space-y-2.5">
+                    <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-xs">
                       <span className="font-bold text-gray-900">{completedTasks}/{totalTasks} Tugas Selesai</span>
+                      {canceledTasks > 0 && (
+                        <span className="font-bold text-[#C33C54]">{canceledTasks}/{totalTasks} Tugas Batal/Tunda</span>
+                      )}
                     </div>
-                    <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-                      <div
-                        className="h-full transition-all duration-500 bg-gray-500"
-                        style={{ width: `${pct}%` }}
-                      />
+                    <div className="flex w-full bg-gray-100 h-2 rounded-full overflow-hidden" role="img" aria-label={`${completedTasks} dari ${totalTasks} tugas selesai, ${canceledTasks} batal atau ditunda`}>
+                      <div className="h-full transition-all duration-500 bg-[#CCF779]" style={{ width: `${completedPct}%` }} />
+                      <div className="h-full transition-all duration-500 bg-[#C33C54]" style={{ width: `${canceledPct}%` }} />
                     </div>
                   </div>
                 );

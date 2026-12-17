@@ -129,8 +129,10 @@ export default function ProjectListPage({
           const isCompleted = p.status === 'Completed';
           const projectTasks = tasks.filter(t => t.projectId === p.id);
           const completedTasksCount = projectTasks.filter(t => t.status === 'done').length;
+          const canceledTasksCount = projectTasks.filter(t => t.status === 'canceled_on_hold').length;
           const totalTasksCount = projectTasks.length;
-          const progressPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+          const completedPercent = totalTasksCount > 0 ? (completedTasksCount / totalTasksCount) * 100 : 0;
+          const canceledPercent = totalTasksCount > 0 ? (canceledTasksCount / totalTasksCount) * 100 : 0;
 
           // Comment count: direct project comments
           const commentCount = allComments.filter(c => c.projectId === p.id).length;
@@ -188,16 +190,16 @@ export default function ProjectListPage({
 
               {/* Progress Bar & Footer */}
               <div className="space-y-2.5 pt-2.5 border-t border-gray-100">
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-gray-500 font-medium">Pekerjaan Selesai</span>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
                     <span className="font-bold text-gray-850">{completedTasksCount}/{totalTasksCount} Tugas Selesai</span>
+                    {canceledTasksCount > 0 && (
+                      <span className="font-bold text-[#C33C54]">{canceledTasksCount}/{totalTasksCount} Tugas Batal/Tunda</span>
+                    )}
                   </div>
-                  <div className="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className="h-full transition-all duration-500 bg-gray-500"
-                      style={{ width: `${progressPercent}%` }}
-                    />
+                  <div className="flex w-full bg-gray-100 h-2 rounded-full overflow-hidden" role="img" aria-label={`${completedTasksCount} dari ${totalTasksCount} tugas selesai, ${canceledTasksCount} batal atau ditunda`}>
+                    <div className="h-full transition-all duration-500 bg-[#CCF779]" style={{ width: `${completedPercent}%` }} />
+                    <div className="h-full transition-all duration-500 bg-[#C33C54]" style={{ width: `${canceledPercent}%` }} />
                   </div>
                 </div>
 
