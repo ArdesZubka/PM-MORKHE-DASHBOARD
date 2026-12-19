@@ -1,7 +1,5 @@
 # PENGEMBANGAN *USER INTERFACE* DAN *USER EXPERIENCE* WEBSITE MANAJEMEN PROYEK MENGGUNAKAN METODE *DOUBLE DIAMOND* (STUDI KASUS MORKHĒ STUDIO)
 
-## PENGEMBANGAN *USER INTERFACE* DAN *USER EXPERIENCE* WEBSITE MANAJEMEN PROYEK MENGGUNAKAN METODE *DOUBLE DIAMOND* (STUDI KASUS MORKHĒ STUDIO)
-
 Repositori ini berisi kode sumber prototipe website manajemen proyek yang dikembangkan untuk penelitian skripsi. Studi kasus penelitian menggunakan Morkhē Studio, sebuah agensi kreatif yang membutuhkan ruang kerja terpusat untuk mengelola proyek dan tugas tim.
 
 Prototipe ini dirancang untuk dua sudut pandang pengguna, yaitu Project Manager (PM) dan Staf. Fokus perancangannya mencakup alur navigasi, penyusunan informasi proyek dan tugas, pemantauan pekerjaan, serta dukungan terhadap aktivitas kerja harian.
